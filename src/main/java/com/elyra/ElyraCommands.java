@@ -66,13 +66,14 @@ public final class ElyraCommands {
 
         ElyraPlayer elyra = new ElyraPlayer(level, profile);
 
-        elyra.moveTo(
+        elyra.setPos(
             source.getPosition().x,
             source.getPosition().y,
-            source.getPosition().z,
-            source.getRotation().y,
-            source.getRotation().x
+            source.getPosition().z
         );
+
+        elyra.setYRot(source.getRotation().y);
+        elyra.setXRot(source.getRotation().x);
 
         level.addNewPlayer(elyra);
 

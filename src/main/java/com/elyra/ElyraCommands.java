@@ -6,10 +6,11 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 public final class ElyraCommands {
@@ -37,11 +38,10 @@ public final class ElyraCommands {
     }
 
     private static ElyraPlayer findElyra(MinecraftServer server) {
-        for (ServerLevel level : server.getAllLevels()) {
-            for (ServerPlayer player : level.players()) {
-                if (player instanceof ElyraPlayer elyra) {
-                    return elyra;
-                }
+        for (ServerPlayer player :
+                server.getPlayerList().getPlayers()) {
+            if (player instanceof ElyraPlayer elyra) {
+                return elyra;
             }
         }
         return null;
@@ -64,7 +64,11 @@ public final class ElyraCommands {
             NAME
         );
 
-        ElyraPlayer elyra = new ElyraPlayer(level, profile);
+        ElyraPlayer elyra = new ElyraPlayer(
+            server,
+            level,
+            profile
+        );
 
         elyra.setPos(
             source.getPosition().x,
@@ -75,7 +79,11 @@ public final class ElyraCommands {
         elyra.setYRot(source.getRotation().y);
         elyra.setXRot(source.getRotation().x);
 
-        level.addNewPlayer(elyra);
+        server.getPlayerList().placeNewPlayer(
+            new ElyraConnection(PacketFlow.SERVERBOUND),
+            elyra,
+            CommonListenerCookie.createInitial(profile, false)
+        );
 
         source.sendSuccess(
             () -> Component.literal("Elyra ha aparecido."),
@@ -95,9 +103,7 @@ public final class ElyraCommands {
             return 0;
         }
 
-        elyra.remove(
-            Entity.RemovalReason.DISCARDED
-        );
+        source.getServer().getPlayerList().remove(elyra);
 
         source.sendSuccess(
             () -> Component.literal("Elyra se ha ido."),

@@ -1,13 +1,23 @@
 package com.elyra;
 
 import com.mojang.authlib.GameProfile;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
-import net.neoforged.neoforge.common.util.FakePlayer;
+import net.minecraft.server.level.ServerPlayer;
 
-public final class ElyraPlayer extends FakePlayer {
+public final class ElyraPlayer extends ServerPlayer {
 
-    public ElyraPlayer(ServerLevel level, GameProfile profile) {
-        super(level, profile);
+    public ElyraPlayer(
+            MinecraftServer server,
+            ServerLevel level,
+            GameProfile profile
+    ) {
+        super(
+            server,
+            level,
+            profile,
+            ClientInformation.createDefault()
+        );
     }
-
 }

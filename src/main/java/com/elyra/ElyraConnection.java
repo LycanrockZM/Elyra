@@ -8,6 +8,8 @@ import net.minecraft.network.protocol.PacketFlow;
 public class ElyraConnection extends Connection {
     public ElyraConnection(PacketFlow flow) {
         super(flow);
-        this.channel = new EmbeddedChannel();
+        // Al registrarse como manejador de un canal de pruebas, Connection
+        // se asigna a sí misma ese canal (el campo es privado y no se puede fijar a mano).
+        new EmbeddedChannel(this);
     }
 }

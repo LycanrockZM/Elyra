@@ -225,39 +225,7 @@ public final class ElyraSurvivalController {
     }
 
     private static void craftBasicMaterials(ElyraPlayer elyra) {
-        // Convert compatible vanilla logs into their vanilla planks equivalent.
-        for (int slot = 0; slot < 36; slot++) {
-            ItemStack logs = elyra.getInventory().getItem(slot);
-            if (logs.isEmpty() || !logs.is(ItemTags.LOGS)) continue;
-
-            Identifier key = BuiltInRegistries.ITEM.getKey(logs.getItem());
-            String path = key.getPath();
-            String plankPath;
-            if (path.startsWith("stripped_")) path = path.substring("stripped_".length());
-            if (path.endsWith("_log")) {
-                plankPath = path.substring(0, path.length() - 4) + "_planks";
-            } else if (path.endsWith("_wood")) {
-                plankPath = path.substring(0, path.length() - 5) + "_planks";
-            } else if (path.endsWith("_stem")) {
-                plankPath = path.substring(0, path.length() - 5) + "_planks";
-            } else if (path.endsWith("_hyphae")) {
-                plankPath = path.substring(0, path.length() - 7) + "_planks";
-            } else {
-                continue;
-            }
-
-            Item plankItem = BuiltInRegistries.ITEM.getValue(
-                    Identifier.parse(key.getNamespace() + ":" + plankPath));
-            if (plankItem == Items.AIR) continue;
-
-            int amount = Math.min(logs.getCount(), 16);
-            ItemStack planks = new ItemStack(plankItem, amount * 4);
-            if (elyra.getInventory().add(planks)) {
-                logs.shrink(amount);
-                elyra.getInventory().setChanged();
-            }
-        }
-
+        ElyraCraftingController.convertLogsToPlanks(elyra);
         ElyraCraftingController.craftBasicProgression(elyra);
     }
 

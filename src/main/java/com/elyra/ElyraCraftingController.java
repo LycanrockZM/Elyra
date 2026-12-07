@@ -85,18 +85,12 @@ public final class ElyraCraftingController {
         if (holder == null) return false;
 
         ItemStack result = holder.value().assemble(input);
-        if (result.isEmpty() || !elyra.getInventory().canAdd(result)) return false;
+        if (result.isEmpty() || !elyra.getInventory().add(result.copy())) return false;
 
+        // Insert the result before consuming inputs so a full inventory cannot
+        // destroy materials. All starter recipes used here have no container remainder.
         for (Map.Entry<Integer, Integer> entry : reserved.entrySet()) {
             elyra.getInventory().getItem(entry.getKey()).shrink(entry.getValue());
-        }
-        if (!elyra.getInventory().add(result)) {
-            // Capacity was checked before consuming; this is a defensive rollback.
-            for (Map.Entry<Integer, Integer> entry : reserved.entrySet()) {
-                ItemStack original = elyra.getInventory().getItem(entry.getKey());
-                original.grow(entry.getValue());
-            }
-            return false;
         }
         elyra.getInventory().setChanged();
         return true;

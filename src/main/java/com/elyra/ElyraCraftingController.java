@@ -74,7 +74,8 @@ public final class ElyraCraftingController {
             ));
         }
 
-        if (count(elyra, Items.WOODEN_PICKAXE) == 0 && count(elyra, Items.CRAFTING_TABLE) > 0) {
+        if (!ElyraSurvivalController.hasPickaxeAtLeast(elyra, 1)
+                && count(elyra, Items.CRAFTING_TABLE) > 0) {
             craft(level, elyra, 3, 3, List.of(
                     IngredientSlot.planks(0), IngredientSlot.planks(1), IngredientSlot.planks(2),
                     IngredientSlot.stick(4), IngredientSlot.stick(7)
@@ -111,7 +112,8 @@ public final class ElyraCraftingController {
             ));
         }
 
-        if (count(elyra, Items.STONE_PICKAXE) == 0 && count(elyra, Items.COBBLESTONE) >= 3
+        if (!ElyraSurvivalController.hasPickaxeAtLeast(elyra, 2)
+                && count(elyra, Items.COBBLESTONE) >= 3
                 && count(elyra, Items.STICK) >= 2 && count(elyra, Items.CRAFTING_TABLE) > 0) {
             craft(level, elyra, 3, 3, List.of(
                     IngredientSlot.item(0, Items.COBBLESTONE),

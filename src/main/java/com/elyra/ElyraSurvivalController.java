@@ -27,6 +27,7 @@ public final class ElyraSurvivalController {
     private static int actionCooldown;
     private static BlockPos resourceTarget;
     private static boolean stoneTarget;
+    private static boolean oreTarget;
     private static int resourceSearchCooldown;
 
     private ElyraSurvivalController() {}
@@ -48,17 +49,22 @@ public final class ElyraSurvivalController {
             if (state.isAir() || !isCurrentResource(state)) {
                 resourceTarget = null;
                 stoneTarget = false;
+                oreTarget = false;
             } else if (elyra.distanceToSqr(Vec3Center.of(resourceTarget)) <= 25.0
                     && elyra.mayInteract(level, resourceTarget)
                     && state.getDestroySpeed(level, resourceTarget) >= 0.0F) {
-                if (stoneTarget) {
-                    equipItem(elyra, Items.WOODEN_PICKAXE);
+                if (oreTarget) {
+                    equipItem(elyra, Items.STONE_PICKAXE);
+                } else if (stoneTarget) {
+                    equipItem(elyra, countItem(elyra, Items.STONE_PICKAXE) > 0
+                            ? Items.STONE_PICKAXE : Items.WOODEN_PICKAXE);
                 } else if (countItem(elyra, Items.WOODEN_AXE) > 0) {
                     equipItem(elyra, Items.WOODEN_AXE);
                 }
                 if (elyra.gameMode.destroyBlock(resourceTarget)) {
                     resourceTarget = null;
                     stoneTarget = false;
+                    oreTarget = false;
                     resourceSearchCooldown = 20;
                 }
             }
@@ -73,6 +79,14 @@ public final class ElyraSurvivalController {
                     && countItem(elyra, Items.COBBLESTONE) < 16) {
                 resourceTarget = findNearbyStone(level, elyra.blockPosition(), 6);
                 stoneTarget = resourceTarget != null;
+                oreTarget = false;
+            } else if (countItem(elyra, Items.STONE_PICKAXE) > 0
+                    && (countItem(elyra, Items.RAW_IRON) < 8
+                    || countItem(elyra, Items.RAW_COPPER) < 8
+                    || countItem(elyra, Items.COAL) < 16)) {
+                resourceTarget = findNearbyOre(level, elyra.blockPosition(), 8);
+                oreTarget = resourceTarget != null;
+                stoneTarget = false;
             }
             resourceSearchCooldown = 20;
         }
@@ -139,8 +153,10 @@ public final class ElyraSurvivalController {
     public static String currentTask(ElyraPlayer elyra) {
         if (elyra.getFoodData().getFoodLevel() <= 14) return "Buscando comida o intentando alimentarse.";
         if (resourceTarget != null) {
-            return (stoneTarget ? "Minando piedra para conseguir adoquín: " : "Recolectando madera: ")
-                    + resourceTarget.toShortString();
+            String activity = oreTarget ? "Minando minerales: "
+                    : stoneTarget ? "Minando piedra para conseguir adoquín: "
+                    : "Recolectando madera: ";
+            return activity + resourceTarget.toShortString();
         }
         if (countItem(elyra, Items.WOODEN_PICKAXE) == 0) {
             return "Preparando materiales para fabricar herramientas básicas.";
@@ -220,6 +236,7 @@ public final class ElyraSurvivalController {
         craftSticks(elyra);
         craftCraftingTable(elyra);
         craftWoodenPickaxe(elyra);
+        craftStonePickaxe(elyra);
         craftWoodenAxe(elyra);
     }
 
@@ -245,6 +262,17 @@ public final class ElyraSurvivalController {
                 || countItem(elyra, Items.STICK) < 2) return;
         if (elyra.getInventory().add(new ItemStack(Items.WOODEN_PICKAXE))) {
             consumeTaggedItems(elyra, ItemTags.PLANKS, 3);
+            consumeItem(elyra, Items.STICK, 2);
+        }
+    }
+
+    private static void craftStonePickaxe(ElyraPlayer elyra) {
+        if (countItem(elyra, Items.STONE_PICKAXE) > 0
+                || countItem(elyra, Items.CRAFTING_TABLE) == 0
+                || countItem(elyra, Items.COBBLESTONE) < 3
+                || countItem(elyra, Items.STICK) < 2) return;
+        if (elyra.getInventory().add(new ItemStack(Items.STONE_PICKAXE))) {
+            consumeItem(elyra, Items.COBBLESTONE, 3);
             consumeItem(elyra, Items.STICK, 2);
         }
     }
@@ -308,7 +336,32 @@ public final class ElyraSurvivalController {
 
     private static boolean isCurrentResource(BlockState state) {
         return state.is(BlockTags.LOGS) || state.is(Blocks.STONE)
-                || state.is(Blocks.COBBLESTONE) || state.is(Blocks.DEEPSLATE);
+                || state.is(Blocks.COBBLESTONE) || state.is(Blocks.DEEPSLATE)
+                || isOre(state);
+    }
+
+    private static boolean isOre(BlockState state) {
+        return state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE)
+                || state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE)
+                || state.is(Blocks.COPPER_ORE) || state.is(Blocks.DEEPSLATE_COPPER_ORE);
+    }
+
+    private static BlockPos findNearbyOre(ServerLevel level, BlockPos origin, int radius) {
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (BlockPos pos : BlockPos.betweenClosed(
+                origin.offset(-radius, -8, -radius),
+                origin.offset(radius, 3, radius))) {
+            if (!level.hasChunkAt(pos)) continue;
+            BlockState state = level.getBlockState(pos);
+            if (!isOre(state) || state.getDestroySpeed(level, pos) < 0.0F) continue;
+            double distance = origin.distSqr(pos);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = pos.immutable();
+            }
+        }
+        return best;
     }
 
     private static BlockPos findNearbyStone(ServerLevel level, BlockPos origin, int radius) {
@@ -334,6 +387,7 @@ public final class ElyraSurvivalController {
         actionCooldown = 0;
         resourceTarget = null;
         stoneTarget = false;
+        oreTarget = false;
         resourceSearchCooldown = 0;
     }
 

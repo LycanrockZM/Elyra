@@ -55,7 +55,7 @@ public final class ElyraSurvivalController {
         }
 
         if (resourceTarget == null && resourceSearchCooldown == 0
-                && countTaggedItems(elyra, ItemTags.LOGS) < 8
+                && countTaggedItems(elyra, ItemTags.PLANKS) < 32
                 && elyra.getInventory().getFreeSlot() >= 0) {
             resourceTarget = findNearbyLog(level, elyra.blockPosition(), 7);
             resourceSearchCooldown = 20;

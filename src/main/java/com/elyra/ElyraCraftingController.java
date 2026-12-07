@@ -21,8 +21,37 @@ import net.minecraft.world.item.crafting.RecipeType;
  */
 public final class ElyraCraftingController {
     private static int craftCooldown;
+    private static int logConversionCooldown;
 
     private ElyraCraftingController() {}
+
+    public static void convertLogsToPlanks(ElyraPlayer elyra) {
+        if (logConversionCooldown > 0) {
+            logConversionCooldown--;
+            return;
+        }
+        logConversionCooldown = 20;
+        ServerLevel level = (ServerLevel) elyra.level();
+
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack logs = elyra.getInventory().getItem(slot);
+            if (logs.isEmpty() || !logs.is(ItemTags.LOGS)) continue;
+
+            int available = Math.min(logs.getCount(), 16);
+            for (int i = 0; i < available; i++) {
+                CraftingInput input = CraftingInput.of(1, 1, List.of(logs.copyWithCount(1)));
+                RecipeHolder<CraftingRecipe> recipe = level.recipeAccess()
+                        .getRecipeFor(RecipeType.CRAFTING, input, level)
+                        .orElse(null);
+                if (recipe == null) break;
+
+                ItemStack output = recipe.value().assemble(input);
+                if (output.isEmpty() || !elyra.getInventory().add(output.copy())) break;
+                logs.shrink(1);
+            }
+        }
+        elyra.getInventory().setChanged();
+    }
 
     public static void craftBasicProgression(ElyraPlayer elyra) {
         if (craftCooldown > 0) {
@@ -144,7 +173,10 @@ public final class ElyraCraftingController {
         return total;
     }
 
-    public static void reset() { craftCooldown = 0; }
+    public static void reset() {
+        craftCooldown = 0;
+        logConversionCooldown = 0;
+    }
 
     private record IngredientSlot(int gridIndex, Predicate<ItemStack> predicate) {
         static IngredientSlot planks(int index) {

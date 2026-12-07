@@ -229,65 +229,6 @@ public final class ElyraSurvivalController {
         ElyraCraftingController.craftBasicProgression(elyra);
     }
 
-    private static void craftSticks(ElyraPlayer elyra) {
-        if (countItem(elyra, Items.STICK) >= 4 || countTaggedItems(elyra, ItemTags.PLANKS) < 2) return;
-        if (elyra.getInventory().add(new ItemStack(Items.STICK, 4))) {
-            consumeTaggedItems(elyra, ItemTags.PLANKS, 2);
-        }
-    }
-
-    private static void craftCraftingTable(ElyraPlayer elyra) {
-        if (countItem(elyra, Items.CRAFTING_TABLE) > 0
-                || countTaggedItems(elyra, ItemTags.PLANKS) < 4) return;
-        if (elyra.getInventory().add(new ItemStack(Items.CRAFTING_TABLE))) {
-            consumeTaggedItems(elyra, ItemTags.PLANKS, 4);
-        }
-    }
-
-    private static void craftWoodenPickaxe(ElyraPlayer elyra) {
-        if (countItem(elyra, Items.WOODEN_PICKAXE) > 0
-                || countItem(elyra, Items.CRAFTING_TABLE) == 0
-                || countTaggedItems(elyra, ItemTags.PLANKS) < 3
-                || countItem(elyra, Items.STICK) < 2) return;
-        if (elyra.getInventory().add(new ItemStack(Items.WOODEN_PICKAXE))) {
-            consumeTaggedItems(elyra, ItemTags.PLANKS, 3);
-            consumeItem(elyra, Items.STICK, 2);
-        }
-    }
-
-    private static void craftStonePickaxe(ElyraPlayer elyra) {
-        if (countItem(elyra, Items.STONE_PICKAXE) > 0
-                || countItem(elyra, Items.CRAFTING_TABLE) == 0
-                || countItem(elyra, Items.COBBLESTONE) < 3
-                || countItem(elyra, Items.STICK) < 2) return;
-        if (elyra.getInventory().add(new ItemStack(Items.STONE_PICKAXE))) {
-            consumeItem(elyra, Items.COBBLESTONE, 3);
-            consumeItem(elyra, Items.STICK, 2);
-        }
-    }
-
-    private static void craftWoodenAxe(ElyraPlayer elyra) {
-        if (countItem(elyra, Items.WOODEN_AXE) > 0
-                || countItem(elyra, Items.WOODEN_PICKAXE) == 0
-                || countTaggedItems(elyra, ItemTags.PLANKS) < 3
-                || countItem(elyra, Items.STICK) < 2) return;
-        if (elyra.getInventory().add(new ItemStack(Items.WOODEN_AXE))) {
-            consumeTaggedItems(elyra, ItemTags.PLANKS, 3);
-            consumeItem(elyra, Items.STICK, 2);
-        }
-    }
-
-    private static void consumeTaggedItems(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag, int amount) {
-        for (int slot = 0; slot < 36 && amount > 0; slot++) {
-            ItemStack stack = elyra.getInventory().getItem(slot);
-            if (stack.isEmpty() || !stack.is(tag)) continue;
-            int taken = Math.min(amount, stack.getCount());
-            stack.shrink(taken);
-            amount -= taken;
-        }
-        elyra.getInventory().setChanged();
-    }
-
     private static int countItem(ElyraPlayer elyra, Item item) {
         int count = 0;
         for (int slot = 0; slot < 36; slot++) {
@@ -295,17 +236,6 @@ public final class ElyraSurvivalController {
             if (!stack.isEmpty() && stack.is(item)) count += stack.getCount();
         }
         return count;
-    }
-
-    private static void consumeItem(ElyraPlayer elyra, Item item, int amount) {
-        for (int slot = 0; slot < 36 && amount > 0; slot++) {
-            ItemStack stack = elyra.getInventory().getItem(slot);
-            if (stack.isEmpty() || !stack.is(item)) continue;
-            int taken = Math.min(amount, stack.getCount());
-            stack.shrink(taken);
-            amount -= taken;
-        }
-        elyra.getInventory().setChanged();
     }
 
     public static void equipBestArmor(ElyraPlayer elyra) {

@@ -217,6 +217,7 @@ public final class ElyraAIController {
             return;
         }
 
+        ElyraSurvivalController.tick(elyra);
         updateMovement(elyra, server);
         updateCombat(elyra);
 
@@ -283,15 +284,22 @@ public final class ElyraAIController {
             goal = BlockPos.containing(movementTarget.getX(), movementTarget.getY(), movementTarget.getZ());
             roamTarget = null;
         } else {
-            if (roamTarget == null || --roamDecisionTicks <= 0
-                    || elyra.blockPosition().distManhattan(roamTarget) <= 1) {
-                roamTarget = chooseRoamTarget((ServerLevel) elyra.level(), elyra.blockPosition());
-                roamDecisionTicks = 80 + RANDOM.nextInt(121);
-                clearPath();
+            BlockPos survivalGoal = ElyraSurvivalController.getNavigationTarget(elyra);
+            if (survivalGoal != null) {
+                goal = survivalGoal;
+                stoppingDistance = 1.0;
+                roamTarget = null;
+            } else {
+                if (roamTarget == null || --roamDecisionTicks <= 0
+                        || elyra.blockPosition().distManhattan(roamTarget) <= 1) {
+                    roamTarget = chooseRoamTarget((ServerLevel) elyra.level(), elyra.blockPosition());
+                    roamDecisionTicks = 80 + RANDOM.nextInt(121);
+                    clearPath();
+                }
+                if (roamTarget == null) return;
+                goal = roamTarget;
+                stoppingDistance = 1.0;
             }
-            if (roamTarget == null) return;
-            goal = roamTarget;
-            stoppingDistance = 1.0;
         }
 
         double dx = goal.getX() + 0.5 - elyra.getX();

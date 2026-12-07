@@ -65,9 +65,8 @@ public final class ElyraFarmingController {
         if (elyra.getInventory().getFreeSlot() < 0) return;
         if (countItem(elyra, Items.WOODEN_HOE) == 0) return;
 
-        BlockPos soil = BlockPos.betweenClosed(
-                        origin.offset(-6, -2, -6), origin.offset(6, 2, 6))
-                .stream()
+        BlockPos soil = StreamSupport.stream(BlockPos.betweenClosed(
+                        origin.offset(-6, -2, -6), origin.offset(6, 2, 6)).spliterator(), false)
                 .filter(pos -> level.hasChunkAt(pos))
                 .filter(pos -> level.getBlockState(pos).is(Blocks.DIRT)
                         || level.getBlockState(pos).is(Blocks.GRASS_BLOCK))

@@ -20,9 +20,16 @@ import net.minecraft.world.item.crafting.RecipeType;
  * This honours datapack recipe changes instead of fabricating output stacks.
  */
 public final class ElyraCraftingController {
+    private static int craftCooldown;
+
     private ElyraCraftingController() {}
 
     public static void craftBasicProgression(ElyraPlayer elyra) {
+        if (craftCooldown > 0) {
+            craftCooldown--;
+            return;
+        }
+        craftCooldown = 20;
         ServerLevel level = (ServerLevel) elyra.level();
 
         if (count(elyra, Items.STICK) < 4) {

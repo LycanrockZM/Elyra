@@ -38,3 +38,8 @@ run/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
+
+# Elyra server secrets and persistent personal/world memory
+config/elyra.properties
+config/elyra-memory.json
+config/elyra-world-memory.json

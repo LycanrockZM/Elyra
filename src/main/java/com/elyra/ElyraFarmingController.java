@@ -59,13 +59,13 @@ public final class ElyraFarmingController {
         }
 
         var ripeState = level.getBlockState(ripeCrop);
-        if (!(ripeState.getBlock() instanceof CropBlock)) return;
         if (!elyra.mayInteract(level, ripeCrop)) return;
 
         if (isFarmerDelightTomato(ripeState.getBlock())) {
             harvestTomato(level, elyra, ripeCrop);
             return;
         }
+        if (!(ripeState.getBlock() instanceof CropBlock)) return;
 
         Item preferredSeed = seedForCrop(ripeState.getBlock());
         if (elyra.gameMode.destroyBlock(ripeCrop)) {

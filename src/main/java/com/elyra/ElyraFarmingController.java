@@ -200,9 +200,33 @@ public final class ElyraFarmingController {
         BlockHitResult hit = new BlockHitResult(
                 new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5),
                 Direction.UP, pos, false);
-        InteractionResult result = elyra.gameMode.useItemOn(
-                elyra, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
-        if (result.consumesAction()) lastTask = "Recolectando tomates de Farmer's Delight.";
+
+        if (elyra.getOffhandItem().isEmpty()) {
+            InteractionResult result = elyra.gameMode.useItemOn(
+                    elyra, level, elyra.getOffhandItem(), InteractionHand.OFF_HAND, hit);
+            if (result.consumesAction()) lastTask = "Recolectando tomates de Farmer's Delight.";
+            return;
+        }
+
+        int emptySlot = -1;
+        for (int slot = 0; slot < 9; slot++) {
+            if (elyra.getInventory().getItem(slot).isEmpty()) {
+                emptySlot = slot;
+                break;
+            }
+        }
+        if (emptySlot < 0) return;
+
+        int previousSlot = elyra.getInventory().getSelectedSlot();
+        elyra.getInventory().setSelectedSlot(emptySlot);
+        try {
+            ItemStack emptyHand = elyra.getInventory().getSelectedItem();
+            InteractionResult result = elyra.gameMode.useItemOn(
+                    elyra, level, emptyHand, InteractionHand.MAIN_HAND, hit);
+            if (result.consumesAction()) lastTask = "Recolectando tomates de Farmer's Delight.";
+        } finally {
+            elyra.getInventory().setSelectedSlot(previousSlot);
+        }
     }
 
     private static boolean isSupportedCrop(net.minecraft.world.level.block.state.BlockState state) {

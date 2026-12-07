@@ -144,6 +144,8 @@ public final class ElyraCraftingController {
         return total;
     }
 
+    public static void reset() { craftCooldown = 0; }
+
     private record IngredientSlot(int gridIndex, Predicate<ItemStack> predicate) {
         static IngredientSlot planks(int index) {
             return new IngredientSlot(index, stack -> stack.is(ItemTags.PLANKS));

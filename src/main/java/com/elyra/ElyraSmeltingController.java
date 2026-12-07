@@ -17,6 +17,9 @@ import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
  */
 public final class ElyraSmeltingController {
     private static int cooldown;
+    private static int searchCooldown;
+    private static BlockPos cachedFurnace;
+    private static String cachedDimension;
 
     private ElyraSmeltingController() {}
 
@@ -26,17 +29,25 @@ public final class ElyraSmeltingController {
             return;
         }
         cooldown = 20;
+        if (searchCooldown > 0) searchCooldown--;
 
         ServerLevel level = (ServerLevel) elyra.level();
-        FurnaceBlockEntity furnace = findFurnace(level, elyra.blockPosition(), 12);
+        FurnaceBlockEntity furnace = getCachedFurnace(level, elyra.blockPosition(), 20);
+        if (furnace == null && searchCooldown == 0) {
+            furnace = findFurnace(level, elyra.blockPosition(), 12);
+            searchCooldown = 5;
+            if (furnace != null) cacheFurnace(level, furnace.getBlockPos());
+        }
 
         if (furnace == null) {
-            if (!hasSmeltable(elyra) || countItem(elyra, Items.COAL) + countItem(elyra, Items.CHARCOAL) == 0) return;
+            if (!hasSmeltable(elyra)
+                    || countItem(elyra, Items.COAL) + countItem(elyra, Items.CHARCOAL) == 0) return;
             BlockPos placeAt = findFurnaceSite(level, elyra.blockPosition());
             if (placeAt == null || !takeOne(elyra, Items.FURNACE)) return;
             level.setBlock(placeAt, Blocks.FURNACE.defaultBlockState(), 3);
             if (!(level.getBlockEntity(placeAt) instanceof FurnaceBlockEntity placed)) return;
             furnace = placed;
+            cacheFurnace(level, placeAt);
             ElyraWorldMemoryStore.recordMilestone(
                     "Elyra colocó un horno en X=" + placeAt.getX()
                             + ", Y=" + placeAt.getY() + ", Z=" + placeAt.getZ());
@@ -64,12 +75,20 @@ public final class ElyraSmeltingController {
     }
 
     public static boolean hasNearbyFurnace(ElyraPlayer elyra) {
-        return findFurnace((ServerLevel) elyra.level(), elyra.blockPosition(), 20) != null;
+        ServerLevel level = (ServerLevel) elyra.level();
+        FurnaceBlockEntity cached = getCachedFurnace(level, elyra.blockPosition(), 20);
+        if (cached != null) return true;
+        if (searchCooldown > 0) return false;
+
+        FurnaceBlockEntity found = findFurnace(level, elyra.blockPosition(), 20);
+        searchCooldown = 5;
+        if (found != null) cacheFurnace(level, found.getBlockPos());
+        return found != null;
     }
 
     public static BlockPos getNavigationTarget(ElyraPlayer elyra) {
         ServerLevel level = (ServerLevel) elyra.level();
-        FurnaceBlockEntity furnace = findFurnace(level, elyra.blockPosition(), 20);
+        FurnaceBlockEntity furnace = getCachedFurnace(level, elyra.blockPosition(), 20);
         if (furnace == null) return null;
 
         boolean hasWork = !furnace.getItem(0).isEmpty() || !furnace.getItem(2).isEmpty();
@@ -77,6 +96,27 @@ public final class ElyraSmeltingController {
         BlockPos pos = furnace.getBlockPos();
         return elyra.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) > 9.0
                 ? pos : null;
+    }
+
+    private static FurnaceBlockEntity getCachedFurnace(ServerLevel level, BlockPos origin, int radius) {
+        if (cachedFurnace == null) return null;
+        if (!level.dimension().toString().equals(cachedDimension)
+                || origin.distSqr(cachedFurnace) > (double) radius * radius
+                || !level.hasChunkAt(cachedFurnace)) {
+            cachedFurnace = null;
+            cachedDimension = null;
+            return null;
+        }
+
+        if (level.getBlockEntity(cachedFurnace) instanceof FurnaceBlockEntity furnace) return furnace;
+        cachedFurnace = null;
+        cachedDimension = null;
+        return null;
+    }
+
+    private static void cacheFurnace(ServerLevel level, BlockPos pos) {
+        cachedFurnace = pos.immutable();
+        cachedDimension = level.dimension().toString();
     }
 
     private static FurnaceBlockEntity findFurnace(ServerLevel level, BlockPos origin, int radius) {
@@ -156,5 +196,12 @@ public final class ElyraSmeltingController {
             if (!stack.isEmpty() && stack.is(item)) count += stack.getCount();
         }
         return count;
+    }
+
+    public static void reset() {
+        cooldown = 0;
+        searchCooldown = 0;
+        cachedFurnace = null;
+        cachedDimension = null;
     }
 }

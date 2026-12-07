@@ -126,6 +126,9 @@ public final class ElyraSurvivalController {
         BlockPos furnaceTarget = ElyraSmeltingController.getNavigationTarget(elyra);
         if (furnaceTarget != null) return furnaceTarget;
 
+        BlockPos homeTarget = ElyraShelterController.getHomeNavigationTarget(elyra);
+        if (homeTarget != null) return homeTarget;
+
         if (resourceTarget == null || !isCurrentResource(level.getBlockState(resourceTarget))) return null;
 
         BlockPos best = null;

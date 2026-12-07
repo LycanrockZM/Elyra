@@ -23,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class ElyraFarmingController {
     private static int cooldown;
+    private static String lastTask;
 
     private ElyraFarmingController() {}
 
@@ -32,6 +33,7 @@ public final class ElyraFarmingController {
             return;
         }
         cooldown = 40;
+        lastTask = null;
 
         ServerLevel level = (ServerLevel) elyra.level();
         BlockPos origin = elyra.blockPosition();
@@ -59,6 +61,7 @@ public final class ElyraFarmingController {
         if (!elyra.mayInteract(level, ripeCrop)) return;
 
         if (elyra.gameMode.destroyBlock(ripeCrop)) {
+            lastTask = "Cosechando cultivos.";
             plantAt(level, elyra, ripeCrop.below(), ripeCrop);
         }
     }
@@ -89,6 +92,7 @@ public final class ElyraFarmingController {
         InteractionResult result = elyra.gameMode.useItemOn(
                 elyra, level, hoe, InteractionHand.MAIN_HAND, hit);
         if (result.consumesAction() && level.getBlockState(soil).is(Blocks.FARMLAND)) {
+            lastTask = "Preparando tierra para cultivar.";
             plantAt(level, elyra, soil, soil.above());
         }
     }
@@ -149,7 +153,10 @@ public final class ElyraFarmingController {
                     Direction.UP, farmland, false);
             InteractionResult result = elyra.gameMode.useItemOn(
                     elyra, level, held, InteractionHand.MAIN_HAND, hit);
-            if (result.consumesAction()) return;
+            if (result.consumesAction()) {
+                lastTask = "Sembrando cultivos.";
+                return;
+            }
         }
     }
 
@@ -161,7 +168,12 @@ public final class ElyraFarmingController {
         return -1;
     }
 
-    public static void reset() { cooldown = 0; }
+    public static String currentTask() { return lastTask; }
+
+    public static void reset() {
+        cooldown = 0;
+        lastTask = null;
+    }
 
     private record CropSeed(Item item) {}
 }

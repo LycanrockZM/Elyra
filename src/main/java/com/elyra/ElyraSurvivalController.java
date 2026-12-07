@@ -174,6 +174,10 @@ public final class ElyraSurvivalController {
         if (elyra.getFoodData().getFoodLevel() <= 14) return "Buscando comida o intentando alimentarse.";
         if (!ElyraShelterController.status().equals("Sin refugio construido.")
                 && !ElyraShelterController.status().equals("Refugio construido.")) return ElyraShelterController.status();
+        String farmingTask = ElyraFarmingController.currentTask();
+        if (farmingTask != null) return farmingTask;
+        String smeltingTask = ElyraSmeltingController.currentTask(elyra);
+        if (smeltingTask != null) return smeltingTask;
         if (resourceTarget != null) {
             String activity = oreTarget ? "Minando minerales: "
                     : stoneTarget ? "Minando piedra para conseguir adoquín: "

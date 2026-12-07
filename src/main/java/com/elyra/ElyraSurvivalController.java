@@ -29,11 +29,12 @@ public final class ElyraSurvivalController {
 
     private ElyraSurvivalController() {}
 
-    public static void tick(ElyraPlayer elyra) {
+    public static void tick(ElyraPlayer elyra, boolean movementPaused) {
         if (actionCooldown > 0) actionCooldown--;
         if (resourceSearchCooldown > 0) resourceSearchCooldown--;
 
         if (tryEat(elyra)) return;
+        if (movementPaused) return;
         craftBasicMaterials(elyra);
 
         if (actionCooldown > 0) return;

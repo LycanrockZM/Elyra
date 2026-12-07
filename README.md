@@ -40,7 +40,7 @@ La IA remota decide cómo responder y puede proponer acciones dentro de una list
 - Fabricación inicial consultando las recetas cargadas por Minecraft y los datapacks.
 - Refugio de emergencia construido con materiales del inventario y coordenadas de base guardadas.
 - Cultivo de trigo, zanahorias, patatas y remolacha, además de coles y cebollas de Farmer's Delight; recoge tomates maduros con su mecánica de recolección y rebrote.
-- Fundición real en un bloque de horno, consultando las recetas de fundición cargadas por Minecraft y los mods.
+- Fundición real en un bloque de horno, consultando las recetas de fundición y el componente de combustible de Minecraft 26.3, incluidos los combustibles registrados por mods.
 - Registro persistente de sectores explorados, hitos y ubicación de la base.
 
 La integración con mods aprovecha etiquetas y recetas registradas: reconoce herramientas, troncos y minerales compatibles, usa recetas de fabricación/fundición de mods, admite cultivos seleccionados de Farmer's Delight y coloca puertas etiquetadas como puertas de madera (incluidas las de Macaw's Doors). El arroz de Farmer's Delight y las estaciones de cocina/máquinas con lógica propia todavía requieren integración específica. No se promete compatibilidad funcional universal con cualquier mod.

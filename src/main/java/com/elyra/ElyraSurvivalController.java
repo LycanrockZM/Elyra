@@ -84,11 +84,11 @@ public final class ElyraSurvivalController {
         if (resourceTarget == null && resourceSearchCooldown == 0
                 && elyra.getInventory().getFreeSlot() >= 0) {
             if (countTaggedItems(elyra, ItemTags.PLANKS) < 48) {
-                resourceTarget = findNearbyLog(level, elyra.blockPosition(), 7);
+                resourceTarget = findNearbyLog(level, elyra.blockPosition(), 7, elyra);
                 stoneTarget = false;
             } else if (countItem(elyra, Items.WOODEN_PICKAXE) > 0
                     && countItem(elyra, Items.COBBLESTONE) < 16) {
-                resourceTarget = findNearbyStone(level, elyra.blockPosition(), 6);
+                resourceTarget = findNearbyStone(level, elyra.blockPosition(), 6, elyra);
                 stoneTarget = resourceTarget != null;
                 oreTarget = false;
             } else if (countItem(elyra, Items.STONE_PICKAXE) > 0
@@ -341,7 +341,7 @@ public final class ElyraSurvivalController {
         for (BlockPos pos : BlockPos.betweenClosed(
                 origin.offset(-radius, -8, -radius),
                 origin.offset(radius, 3, radius))) {
-            if (!level.hasChunkAt(pos)) continue;
+            if (!level.hasChunkAt(pos) || !elyra.mayInteract(level, pos)) continue;
             BlockState state = level.getBlockState(pos);
             if (!isOre(state) || state.getDestroySpeed(level, pos) < 0.0F) continue;
             if (countItem(elyra, requiredPickaxe(state)) == 0) continue;
@@ -351,6 +351,10 @@ public final class ElyraSurvivalController {
                     && countItem(elyra, Items.RAW_IRON) >= 8) continue;
             if ((state.is(Blocks.COPPER_ORE) || state.is(Blocks.DEEPSLATE_COPPER_ORE))
                     && countItem(elyra, Items.RAW_COPPER) >= 8) continue;
+            boolean vanillaOre = state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE)
+                    || state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE)
+                    || state.is(Blocks.COPPER_ORE) || state.is(Blocks.DEEPSLATE_COPPER_ORE);
+            if (!vanillaOre && elyra.getInventory().getFreeSlot() < 4) continue;
             double distance = origin.distSqr(pos);
             if (distance < bestDistance) {
                 bestDistance = distance;
@@ -360,13 +364,13 @@ public final class ElyraSurvivalController {
         return best;
     }
 
-    private static BlockPos findNearbyStone(ServerLevel level, BlockPos origin, int radius) {
+    private static BlockPos findNearbyStone(ServerLevel level, BlockPos origin, int radius, ElyraPlayer elyra) {
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(
                 origin.offset(-radius, -3, -radius),
                 origin.offset(radius, 3, radius))) {
-            if (!level.hasChunkAt(pos)) continue;
+            if (!level.hasChunkAt(pos) || !elyra.mayInteract(level, pos)) continue;
             BlockState state = level.getBlockState(pos);
             if (!(state.is(Blocks.STONE) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.DEEPSLATE))
                     || state.getDestroySpeed(level, pos) < 0.0F) continue;
@@ -400,13 +404,13 @@ public final class ElyraSurvivalController {
         return count;
     }
 
-    private static BlockPos findNearbyLog(ServerLevel level, BlockPos origin, int radius) {
+    private static BlockPos findNearbyLog(ServerLevel level, BlockPos origin, int radius, ElyraPlayer elyra) {
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(
                 origin.offset(-radius, -3, -radius),
                 origin.offset(radius, 4, radius))) {
-            if (!level.hasChunkAt(pos)) continue;
+            if (!level.hasChunkAt(pos) || !elyra.mayInteract(level, pos)) continue;
             BlockState state = level.getBlockState(pos);
             if (!state.is(BlockTags.LOGS) || state.getDestroySpeed(level, pos) < 0.0F) continue;
             double distance = origin.distSqr(pos);

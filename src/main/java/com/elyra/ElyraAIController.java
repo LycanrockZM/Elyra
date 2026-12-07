@@ -130,6 +130,7 @@ public final class ElyraAIController {
                 Mensaje: %s
                 Acción aplicada por el mod: %s
                 Estado: %s
+                Objeto o bloque al que mira el jugador: %s
                 Responde en español, de forma natural, breve y con personalidad.
                 No digas que has hecho algo distinto de la acción indicada.
                 """.formatted(
@@ -138,11 +139,31 @@ public final class ElyraAIController {
                 caller.getName().getString(),
                 request.isBlank() ? "Te ha saludado." : request,
                 actionNote,
-                observe(elyra)
+                observe(elyra),
+                describeLookedAtBlock(caller)
         );
 
         CHAT_QUEUE.addLast(new ChatRequest(caller.getUUID(), observation));
         processChatQueue(server);
+    }
+
+    private static String describeLookedAtBlock(ServerPlayer player) {
+        ServerLevel level = (ServerLevel) player.level();
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getLookAngle().scale(6.0));
+        var hit = level.clip(new ClipContext(
+                eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player
+        ));
+
+        if (hit.getType() != HitResult.Type.BLOCK) {
+            return "El jugador no está mirando directamente a ningún bloque a menos de 6 bloques.";
+        }
+
+        BlockPos pos = hit.getBlockPos();
+        var state = level.getBlockState(pos);
+        return state.getBlock().getName().getString()
+                + " en X=" + pos.getX() + ", Y=" + pos.getY() + ", Z=" + pos.getZ()
+                + ". Si no sabes qué hace ese bloque por su nombre, pregunta al jugador; no inventes su función.";
     }
 
     private static void processChatQueue(MinecraftServer server) {

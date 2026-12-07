@@ -213,7 +213,7 @@ public final class ElyraAIController {
                 movementTarget.getX(), movementTarget.getY(), movementTarget.getZ());
 
         if (--pathRefresh <= 0 || currentPath.isEmpty()
-                || lastPathGoal == null || !lastPathGoal.closerToCenterThan(goal, 2.0)) {
+                || lastPathGoal == null || lastPathGoal.distManhattan(goal) > 2) {
             currentPath = findPath((ServerLevel) elyra.level(),
                     BlockPos.containing(elyra.getX(), elyra.getY(), elyra.getZ()), goal);
             lastPathGoal = goal;
@@ -373,7 +373,7 @@ public final class ElyraAIController {
                         Monster::isAlive
                 ).stream()
                 .filter(monster -> elyra.distanceToSqr(monster) <= radiusSqr)
-                .min(Comparator.comparingDouble(elyra::distanceToSqr))
+                .min(Comparator.comparingDouble(monster -> elyra.distanceToSqr(monster)))
                 .orElse(null);
     }
 

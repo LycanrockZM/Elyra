@@ -1,5 +1,7 @@
 package com.elyra;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -67,7 +69,22 @@ public final class ElyraAIClient {
                     );
                 }
 
-                return response.body();
+                JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
+
+                if (!json.has("success") || !json.get("success").getAsBoolean()) {
+                    String error = json.has("error")
+                            ? json.get("error").getAsString()
+                            : "Respuesta no válida de Cloudflare.";
+                    throw new IllegalStateException(error);
+                }
+
+                if (!json.has("response") || json.get("response").isJsonNull()) {
+                    throw new IllegalStateException(
+                            "Cloudflare no devolvió texto en el campo response."
+                    );
+                }
+
+                return json.get("response").getAsString();
             } catch (IOException e) {
                 throw new IllegalStateException(
                         "No se pudo conectar con Elyra AI: " + e.getMessage(), e

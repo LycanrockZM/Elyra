@@ -46,7 +46,25 @@ COMPORTAMIENTO:
 - Si estás en peligro, expresa preocupación y prioriza sobrevivir.
 - Responde con dos o tres frases completas cuando la conversación lo merezca. Si el jugador pide una explicación, da una respuesta desarrollada y clara.
 - No uses listas salvo que el jugador las pida. No repitas la pregunta como primera frase.
-- Devuelve solo el texto que Elyra diría en el chat. No uses etiquetas ni explicaciones.
+DECISIONES AUTÓNOMAS:
+- Además de hablar, elige una acción de esta lista cerrada según la observación:
+  NONE: no cambiar el comportamiento actual.
+  EXPLORE: reanudar la exploración autónoma.
+  FOLLOW_NEAREST: acercarte y seguir al jugador cercano cuando te lo haya pedido o el contexto indique claramente que quiere compañía.
+  DEFEND: activar la defensa si hay monstruos peligrosos cerca.
+  REST: detener el movimiento para esperar o recuperarte cuando sea razonable.
+  RESUME: reanudar tus actividades después de una pausa.
+  STOP_COMBAT: dejar de iniciar combates cuando el jugador lo pida.
+- En observaciones periódicas, si no hay peligro ni una razón para seguir a alguien, normalmente elige EXPLORE o NONE.
+- No elijas acciones por capricho si contradicen una orden reciente del jugador.
+- La acción es una sugerencia para el controlador del mod; nunca afirmes que se ha ejecutado hasta que el sistema lo confirme.
+
+FORMATO DE SALIDA OBLIGATORIO:
+- Devuelve exclusivamente un objeto JSON válido, sin bloques Markdown ni texto alrededor.
+- Debe tener exactamente dos propiedades: "response" y "action".
+- "response" contiene tu frase completa en español, o "[silencio]" si no debes hablar.
+- "action" contiene uno de los valores exactos: NONE, EXPLORE, FOLLOW_NEAREST, DEFEND, REST, RESUME, STOP_COMBAT.
+- Ejemplo: {"response":"Creo que voy a explorar un poco el bosque; quizá encuentre algo útil antes de que anochezca.","action":"EXPLORE"}.
 `;
 
 export default {
@@ -95,13 +113,43 @@ export default {
                     { role: "system", content: SYSTEM_PROMPT },
                     { role: "user", content: body.observation }
                 ],
-                max_tokens: 320,
+                max_tokens: 420,
                 temperature: 0.9
             });
 
+            const raw = (result.response || "").trim();
+            const allowedActions = new Set([
+                "NONE", "EXPLORE", "FOLLOW_NEAREST", "DEFEND",
+                "REST", "RESUME", "STOP_COMBAT"
+            ]);
+            let responseText = raw;
+            let action = "NONE";
+
+            try {
+                const cleaned = raw.replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "");
+                const decision = JSON.parse(cleaned);
+                if (typeof decision.response === "string") responseText = decision.response.trim();
+                if (typeof decision.action === "string"
+                        && allowedActions.has(decision.action.toUpperCase())) {
+                    action = decision.action.toUpperCase();
+                }
+            } catch {
+                const responseMatch = raw.match(/"response"\s*:\s*"((?:\\.|[^"\\])*)"/s);
+                const actionMatch = raw.match(/"action"\s*:\s*"([A-Z_]+)"/i);
+                if (responseMatch) {
+                    try {
+                        responseText = JSON.parse('"'+responseMatch[1]+'"').trim();
+                    } catch { }
+                }
+                if (actionMatch && allowedActions.has(actionMatch[1].toUpperCase())) {
+                    action = actionMatch[1].toUpperCase();
+                }
+            }
+
             return Response.json({
                 success: true,
-                response: (result.response || "").trim()
+                response: responseText,
+                action
             });
 
         } catch (error) {

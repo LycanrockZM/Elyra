@@ -5,7 +5,7 @@ import java.util.Optional;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
@@ -14,7 +14,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.DataComponents;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -156,7 +156,7 @@ public final class ElyraSurvivalController {
             ItemStack logs = elyra.getInventory().getItem(slot);
             if (logs.isEmpty() || !logs.is(ItemTags.LOGS)) continue;
 
-            ResourceLocation key = BuiltInRegistries.ITEM.getKey(logs.getItem());
+            Identifier key = BuiltInRegistries.ITEM.getKey(logs.getItem());
             if (!"minecraft".equals(key.getNamespace())) continue;
 
             String path = key.getPath();
@@ -170,7 +170,7 @@ public final class ElyraSurvivalController {
             }
 
             Item plankItem = BuiltInRegistries.ITEM.get(
-                    ResourceLocation.parse("minecraft:" + plankPath));
+                    Identifier.parse("minecraft:" + plankPath));
             if (plankItem == Items.AIR) continue;
 
             int amount = Math.min(logs.getCount(), 16);

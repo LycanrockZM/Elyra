@@ -42,7 +42,7 @@ public final class ElyraShelterController {
                 return false;
             }
 
-            BlockPos site = findSuitableSite(level, elyra.blockPosition());
+            BlockPos site = findSuitableSite(level, elyra.blockPosition(), elyra);
             if (site == null) {
                 siteSearchCooldown = 200;
                 return false;
@@ -64,7 +64,7 @@ public final class ElyraShelterController {
         buildCooldown = BUILD_INTERVAL_TICKS;
 
         BlockPos target = BUILD_QUEUE.remove(0);
-        if (!level.getBlockState(target).isAir()) {
+        if (!elyra.mayInteract(level, target) || !level.getBlockState(target).isAir()) {
             resetBuild();
             return false;
         }
@@ -132,7 +132,7 @@ public final class ElyraShelterController {
     }
 
     /** Returns the closest safe, flat 3x3 footprint within Elyra's local search area. */
-    private static BlockPos findSuitableSite(ServerLevel level, BlockPos origin) {
+    private static BlockPos findSuitableSite(ServerLevel level, BlockPos origin, ElyraPlayer elyra) {
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
         for (int dy = -2; dy <= 2; dy++) {
@@ -142,7 +142,7 @@ public final class ElyraShelterController {
                     double distance = origin.distSqr(candidate);
                     if (distance > 64.0 || distance >= bestDistance) continue;
                     List<BlockPos> plan = createPlan(candidate);
-                    if (isSiteSuitable(level, candidate, plan)) {
+                    if (isSiteSuitable(level, candidate, plan, elyra)) {
                         best = candidate.immutable();
                         bestDistance = distance;
                     }
@@ -163,18 +163,18 @@ public final class ElyraShelterController {
         return buildOrigin;
     }
 
-    private static boolean isSiteSuitable(ServerLevel level, BlockPos origin, List<BlockPos> plan) {
+    private static boolean isSiteSuitable(ServerLevel level, BlockPos origin, List<BlockPos> plan, ElyraPlayer elyra) {
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 BlockPos floor = origin.offset(dx, -1, dz);
-                if (!level.hasChunkAt(floor)
+                if (!level.hasChunkAt(floor) || !elyra.mayInteract(level, floor)
                         || level.getBlockState(floor).getCollisionShape(level, floor).isEmpty()) {
                     return false;
                 }
 
                 for (int y = 0; y <= 3; y++) {
                     BlockPos clear = origin.offset(dx, y, dz);
-                    if (!level.hasChunkAt(clear)) return false;
+                    if (!level.hasChunkAt(clear) || !elyra.mayInteract(level, clear)) return false;
                     if (y == 0 && dx == 0 && dz == 0) continue;
                     if (y == 1 && dx == 0 && dz == 0) continue;
                     if (y == 2 && dx == 0 && dz == 0) continue;
@@ -183,7 +183,8 @@ public final class ElyraShelterController {
             }
         }
         for (BlockPos target : plan) {
-            if (!level.hasChunkAt(target) || !level.getBlockState(target).isAir()) return false;
+            if (!level.hasChunkAt(target) || !elyra.mayInteract(level, target)
+                    || !level.getBlockState(target).isAir()) return false;
         }
         return true;
     }

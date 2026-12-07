@@ -188,7 +188,7 @@ public final class ElyraSurvivalController {
                     : "Recolectando madera: ";
             return activity + resourceTarget.toShortString();
         }
-        if (countItem(elyra, Items.WOODEN_PICKAXE) == 0) {
+        if (!hasPickaxeAtLeast(elyra, 1)) {
             return "Preparando materiales para fabricar herramientas básicas.";
         }
         return "Explorando, recogiendo objetos y buscando recursos.";

@@ -89,6 +89,9 @@ public final class ElyraShelterController {
             BlockPos completedAt = buildOrigin;
             completed = true;
             buildOrigin = null;
+            ElyraWorldMemoryStore.setHome(
+                    level.dimension().toString(),
+                    completedAt.getX(), completedAt.getY(), completedAt.getZ());
             ElyraWorldMemoryStore.recordMilestone(
                     "Refugio construido en " + level.dimension()
                             + " en X=" + completedAt.getX()
@@ -223,7 +226,7 @@ public final class ElyraShelterController {
 
     public static void reset() {
         resetBuild();
-        completed = false;
+        completed = ElyraWorldMemoryStore.hasHome();
     }
 
     private static void resetBuild() {

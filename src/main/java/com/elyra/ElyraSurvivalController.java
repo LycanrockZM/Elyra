@@ -326,6 +326,31 @@ public final class ElyraSurvivalController {
         elyra.getInventory().setChanged();
     }
 
+    public static void equipBestWeapon(ElyraPlayer elyra) {
+        Item best = null;
+        int bestScore = -1;
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (stack.isEmpty()) continue;
+            Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            String path = key.getPath();
+            if (!path.endsWith("_sword") && !path.endsWith("_axe")) continue;
+
+            int score = path.contains("netherite") ? 60
+                    : path.contains("diamond") ? 50
+                    : path.contains("iron") ? 40
+                    : path.contains("golden") ? 30
+                    : path.contains("stone") ? 20
+                    : path.contains("wooden") ? 10 : 15;
+            if (path.endsWith("_sword")) score += 3;
+            if (score > bestScore) {
+                best = stack.getItem();
+                bestScore = score;
+            }
+        }
+        if (best != null) equipItem(elyra, best);
+    }
+
     private static void equipItem(ElyraPlayer elyra, Item item) {
         for (int slot = 0; slot < 36; slot++) {
             ItemStack stack = elyra.getInventory().getItem(slot);

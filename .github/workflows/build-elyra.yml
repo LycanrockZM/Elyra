@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - master
+      - feature/elyra-autonomy
   workflow_dispatch:
 
 permissions:

@@ -151,9 +151,11 @@ public final class ElyraShelterController {
 
     /** Returns the build site as a navigation target until Elyra reaches it. */
     public static BlockPos getNavigationTarget(ElyraPlayer elyra) {
-        if (buildOrigin == null || (!BUILD_QUEUE.isEmpty()
-                && elyra.distanceToSqr(buildOrigin.getX() + 0.5, buildOrigin.getY(), buildOrigin.getZ() + 0.5) <= 4.0)) {
-            return null;
+        if (buildOrigin == null) return null;
+        if (!BUILD_QUEUE.isEmpty()
+                && elyra.distanceToSqr(buildOrigin.getX() + 0.5, buildOrigin.getY(), buildOrigin.getZ() + 0.5) <= 4.0) {
+            // Keep Elyra still while she places the walls and roof.
+            return elyra.blockPosition();
         }
         return buildOrigin;
     }

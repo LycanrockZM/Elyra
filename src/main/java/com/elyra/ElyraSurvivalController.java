@@ -55,7 +55,14 @@ public final class ElyraSurvivalController {
                     && elyra.mayInteract(level, resourceTarget)
                     && state.getDestroySpeed(level, resourceTarget) >= 0.0F) {
                 if (oreTarget) {
-                    equipItem(elyra, Items.STONE_PICKAXE);
+                    Item pickaxe = requiredPickaxe(state);
+                    if (countItem(elyra, pickaxe) == 0) {
+                        resourceTarget = null;
+                        oreTarget = false;
+                        resourceSearchCooldown = 100;
+                        return;
+                    }
+                    equipItem(elyra, pickaxe);
                 } else if (stoneTarget) {
                     equipItem(elyra, countItem(elyra, Items.STONE_PICKAXE) > 0
                             ? Items.STONE_PICKAXE : Items.WOODEN_PICKAXE);
@@ -345,9 +352,21 @@ public final class ElyraSurvivalController {
     }
 
     private static boolean isOre(BlockState state) {
-        return state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE)
+        if (state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE)
                 || state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE)
-                || state.is(Blocks.COPPER_ORE) || state.is(Blocks.DEEPSLATE_COPPER_ORE);
+                || state.is(Blocks.COPPER_ORE) || state.is(Blocks.DEEPSLATE_COPPER_ORE)) {
+            return true;
+        }
+
+        // Many mods follow the conventional namespace:path_ore registry naming.
+        String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+        return path.endsWith("_ore") || path.startsWith("ore_") || path.contains("_ore_");
+    }
+
+    private static Item requiredPickaxe(BlockState state) {
+        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL)) return Items.DIAMOND_PICKAXE;
+        if (state.is(BlockTags.NEEDS_IRON_TOOL)) return Items.IRON_PICKAXE;
+        return Items.STONE_PICKAXE;
     }
 
     private static BlockPos findNearbyOre(ServerLevel level, BlockPos origin, int radius, ElyraPlayer elyra) {
@@ -359,6 +378,7 @@ public final class ElyraSurvivalController {
             if (!level.hasChunkAt(pos)) continue;
             BlockState state = level.getBlockState(pos);
             if (!isOre(state) || state.getDestroySpeed(level, pos) < 0.0F) continue;
+            if (countItem(elyra, requiredPickaxe(state)) == 0) continue;
             if ((state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE))
                     && countItem(elyra, Items.COAL) >= 16) continue;
             if ((state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE))

@@ -85,12 +85,25 @@ public final class ElyraAIController {
             autonomyPaused = false;
             clearPath();
             actionNote = "Has empezado a seguir a " + caller.getName().getString() + ".";
-        } else if (containsAny(normalized, "parate", "detente", "quieta", "espera", "deja de seguir", "stop")) {
+        } else if (containsAny(normalized, "deja de seguir")) {
+            followTarget = null;
+            autonomyPaused = false;
+            roamTarget = null;
+            clearPath();
+            actionNote = "Has dejado de seguir al jugador y vuelves a explorar por tu cuenta.";
+        } else if (containsAny(normalized, "parate", "detente", "quieta", "espera", "stop")
+                || normalized.matches("(?s).*\\bpara\\b.*")) {
             followTarget = null;
             autonomyPaused = true;
             roamTarget = null;
             clearPath();
             actionNote = "Te has detenido y has pausado el movimiento autónomo.";
+        } else if (containsAny(normalized, "explora", "continua", "reanuda", "sigue explorando")) {
+            followTarget = null;
+            autonomyPaused = false;
+            roamTarget = null;
+            clearPath();
+            actionNote = "Has reanudado la exploración autónoma.";
         }
 
         if (containsAny(normalized, "deja de atacar", "no ataques", "calma", "desactiva combate")) {

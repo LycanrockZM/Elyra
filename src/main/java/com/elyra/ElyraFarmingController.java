@@ -40,7 +40,9 @@ public final class ElyraFarmingController {
                 .filter(pos -> level.hasChunkAt(pos))
                 .filter(pos -> {
                     var state = level.getBlockState(pos);
-                    return state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
+                    return (state.is(Blocks.WHEAT) || state.is(Blocks.CARROTS)
+                            || state.is(Blocks.POTATOES) || state.is(Blocks.BEETROOTS))
+                            && state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
                 })
                 .map(BlockPos::immutable)
                 .min(Comparator.comparingDouble(pos -> origin.distSqr(pos)))
@@ -128,10 +130,10 @@ public final class ElyraFarmingController {
                 || !level.getBlockState(cropPos).isAir()) return;
 
         List<CropSeed> seeds = List.of(
-                new CropSeed(Items.WHEAT_SEEDS, Blocks.WHEAT),
-                new CropSeed(Items.CARROT, Blocks.CARROTS),
-                new CropSeed(Items.POTATO, Blocks.POTATOES),
-                new CropSeed(Items.BEETROOT_SEEDS, Blocks.BEETROOTS)
+                new CropSeed(Items.WHEAT_SEEDS),
+                new CropSeed(Items.CARROT),
+                new CropSeed(Items.POTATO),
+                new CropSeed(Items.BEETROOT_SEEDS)
         );
 
         for (CropSeed seed : seeds) {
@@ -158,5 +160,5 @@ public final class ElyraFarmingController {
         return -1;
     }
 
-    private record CropSeed(Item item, net.minecraft.world.level.block.Block crop) {}
+    private record CropSeed(Item item) {}
 }

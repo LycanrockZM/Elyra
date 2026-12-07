@@ -60,7 +60,8 @@ public final class ElyraCraftingController {
             ));
         }
 
-        if (count(elyra, Items.FURNACE) == 0 && count(elyra, Items.COBBLESTONE) >= 8
+        if (count(elyra, Items.FURNACE) == 0 && !ElyraSmeltingController.hasNearbyFurnace(elyra)
+                && count(elyra, Items.COBBLESTONE) >= 8
                 && count(elyra, Items.CRAFTING_TABLE) > 0) {
             craft(level, elyra, 3, 3, List.of(
                     IngredientSlot.item(0, Items.COBBLESTONE),

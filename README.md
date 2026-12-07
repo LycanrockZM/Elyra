@@ -39,7 +39,8 @@ Los comandos requieren permisos de operador:
 - `/elyra spawn`: invoca a Elyra en tu posición.
 - `/elyra remove`: la retira del servidor.
 - `/elyra status`: muestra salud, hambre, tarea e inventario.
-- `/elyra memory`: muestra el resumen de memoria persistente del mundo.
+- `/elyra memory`: muestra el resumen de memoria persistente del mundo y sus hitos.
+- `/elyra home`: muestra las coordenadas de la base registrada.
 - `/elyra testai`: comprueba la conexión con el servicio de IA.
 
 ## Datos persistentes

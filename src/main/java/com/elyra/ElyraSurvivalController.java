@@ -84,7 +84,7 @@ public final class ElyraSurvivalController {
                     && (countItem(elyra, Items.RAW_IRON) < 8
                     || countItem(elyra, Items.RAW_COPPER) < 8
                     || countItem(elyra, Items.COAL) < 16)) {
-                resourceTarget = findNearbyOre(level, elyra.blockPosition(), 8);
+                resourceTarget = findNearbyOre(level, elyra.blockPosition(), 8, elyra);
                 oreTarget = resourceTarget != null;
                 stoneTarget = false;
             }
@@ -346,7 +346,7 @@ public final class ElyraSurvivalController {
                 || state.is(Blocks.COPPER_ORE) || state.is(Blocks.DEEPSLATE_COPPER_ORE);
     }
 
-    private static BlockPos findNearbyOre(ServerLevel level, BlockPos origin, int radius) {
+    private static BlockPos findNearbyOre(ServerLevel level, BlockPos origin, int radius, ElyraPlayer elyra) {
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(
@@ -355,6 +355,12 @@ public final class ElyraSurvivalController {
             if (!level.hasChunkAt(pos)) continue;
             BlockState state = level.getBlockState(pos);
             if (!isOre(state) || state.getDestroySpeed(level, pos) < 0.0F) continue;
+            if ((state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE))
+                    && countItem(elyra, Items.COAL) >= 16) continue;
+            if ((state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE))
+                    && countItem(elyra, Items.RAW_IRON) >= 8) continue;
+            if ((state.is(Blocks.COPPER_ORE) || state.is(Blocks.DEEPSLATE_COPPER_ORE))
+                    && countItem(elyra, Items.RAW_COPPER) >= 8) continue;
             double distance = origin.distSqr(pos);
             if (distance < bestDistance) {
                 bestDistance = distance;

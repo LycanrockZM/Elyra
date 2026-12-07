@@ -123,6 +123,15 @@ public final class ElyraSurvivalController {
         return shown == 0 ? "Inventario vacío." : result.toString();
     }
 
+    public static boolean shouldHuntForFood(ElyraPlayer elyra) {
+        if (elyra.getFoodData().getFoodLevel() > 10) return false;
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.get(DataComponents.FOOD) != null) return false;
+        }
+        return true;
+    }
+
     public static String currentTask(ElyraPlayer elyra) {
         if (elyra.getFoodData().getFoodLevel() <= 14) return "Buscando comida o intentando alimentarse.";
         if (resourceTarget != null) {

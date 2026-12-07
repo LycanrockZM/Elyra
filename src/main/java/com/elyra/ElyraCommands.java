@@ -120,8 +120,9 @@ public final class ElyraCommands {
                 return;
             }
 
+            String spoken = response == null ? "" : response.response();
             server.getPlayerList().broadcastSystemMessage(
-                Component.literal("Elyra: " + response),
+                Component.literal("Elyra: " + spoken),
                 false
             );
         }));

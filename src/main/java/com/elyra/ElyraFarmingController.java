@@ -22,8 +22,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Tends existing vanilla crop plots: harvests ripe plants and replants them
- * using the matching seed/item through the normal server interaction path.
+ * Tends nearby vanilla and selected Farmer's Delight crops using normal
+ * server-side block interactions, preserving each crop's harvest behavior.
  */
 public final class ElyraFarmingController {
     private static int cooldown;

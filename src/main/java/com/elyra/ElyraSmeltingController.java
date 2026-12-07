@@ -8,6 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
 
@@ -45,7 +47,7 @@ public final class ElyraSmeltingController {
         }
 
         if (furnace == null) {
-            if (!hasSmeltable(elyra)
+            if (!hasSmeltable(level, elyra)
                     || countItem(elyra, Items.COAL) + countItem(elyra, Items.CHARCOAL) == 0) return;
             BlockPos placeAt = findFurnaceSite(level, elyra.blockPosition());
             if (placeAt == null || !elyra.mayInteract(level, placeAt)
@@ -68,7 +70,7 @@ public final class ElyraSmeltingController {
         }
 
         if (furnace.getItem(0).isEmpty()) {
-            ItemStack ore = takeFirstSmeltable(elyra);
+            ItemStack ore = takeFirstSmeltable(level, elyra);
             if (!ore.isEmpty()) furnace.setItem(0, ore);
         }
 
@@ -166,23 +168,24 @@ public final class ElyraSmeltingController {
         return null;
     }
 
-    private static boolean hasSmeltable(ElyraPlayer elyra) {
+    private static boolean hasSmeltable(ServerLevel level, ElyraPlayer elyra) {
         for (int slot = 0; slot < 36; slot++) {
-            if (isSmeltable(elyra.getInventory().getItem(slot))) return true;
+            if (isSmeltable(level, elyra.getInventory().getItem(slot))) return true;
         }
         return false;
     }
 
-    private static boolean isSmeltable(ItemStack stack) {
-        return !stack.isEmpty() && (stack.is(Items.RAW_IRON) || stack.is(Items.RAW_COPPER)
-                || stack.is(Items.IRON_ORE) || stack.is(Items.DEEPSLATE_IRON_ORE)
-                || stack.is(Items.COPPER_ORE) || stack.is(Items.DEEPSLATE_COPPER_ORE));
+    private static boolean isSmeltable(ServerLevel level, ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        return level.recipeAccess().getRecipeFor(
+                RecipeType.SMELTING, new SingleRecipeInput(stack.copyWithCount(1)), level
+        ).isPresent();
     }
 
-    private static ItemStack takeFirstSmeltable(ElyraPlayer elyra) {
+    private static ItemStack takeFirstSmeltable(ServerLevel level, ElyraPlayer elyra) {
         for (int slot = 0; slot < 36; slot++) {
             ItemStack stack = elyra.getInventory().getItem(slot);
-            if (isSmeltable(stack)) return elyra.getInventory().removeItem(slot, 1);
+            if (isSmeltable(level, stack)) return elyra.getInventory().removeItem(slot, 1);
         }
         return ItemStack.EMPTY;
     }
@@ -224,7 +227,7 @@ public final class ElyraSmeltingController {
             if (!furnace.getItem(2).isEmpty()) return "Recogiendo recursos fundidos.";
             if (!furnace.getItem(0).isEmpty()) return "Fundiendo minerales en el horno.";
         }
-        if (hasSmeltable(elyra) && countItem(elyra, Items.COAL) + countItem(elyra, Items.CHARCOAL) > 0) {
+        if (hasSmeltable(level, elyra) && countItem(elyra, Items.COAL) + countItem(elyra, Items.CHARCOAL) > 0) {
             return "Preparando la fundición de minerales.";
         }
         return null;

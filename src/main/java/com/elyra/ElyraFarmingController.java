@@ -2,6 +2,7 @@ package com.elyra;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.StreamSupport;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,9 +35,8 @@ public final class ElyraFarmingController {
 
         ServerLevel level = (ServerLevel) elyra.level();
         BlockPos origin = elyra.blockPosition();
-        BlockPos ripeCrop = BlockPos.betweenClosed(
-                        origin.offset(-8, -3, -8), origin.offset(8, 3, 8))
-                .stream()
+        BlockPos ripeCrop = StreamSupport.stream(BlockPos.betweenClosed(
+                        origin.offset(-8, -3, -8), origin.offset(8, 3, 8)).spliterator(), false)
                 .filter(pos -> level.hasChunkAt(pos))
                 .filter(pos -> {
                     var state = level.getBlockState(pos);
@@ -61,9 +61,8 @@ public final class ElyraFarmingController {
     }
 
     private static void plantNearbyEmptyFarmland(ServerLevel level, ElyraPlayer elyra, BlockPos origin) {
-        BlockPos farmland = BlockPos.betweenClosed(
-                        origin.offset(-6, -2, -6), origin.offset(6, 2, 6))
-                .stream()
+        BlockPos farmland = StreamSupport.stream(BlockPos.betweenClosed(
+                        origin.offset(-6, -2, -6), origin.offset(6, 2, 6)).spliterator(), false)
                 .filter(pos -> level.hasChunkAt(pos))
                 .filter(pos -> level.getBlockState(pos).is(Blocks.FARMLAND))
                 .filter(pos -> level.getBlockState(pos.above()).isAir())

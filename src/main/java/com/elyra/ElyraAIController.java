@@ -1,16 +1,26 @@
 package com.elyra;
 
 import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.ServerChatEvent;
@@ -20,13 +30,18 @@ public final class ElyraAIController {
 
     private static final int THINK_INTERVAL_TICKS = 20 * 60 * 5;
     private static final double FOLLOW_DISTANCE = 2.4;
-    private static final double FOLLOW_SPEED = 0.13;
+    private static final double MOVE_SPEED = 0.12;
     private static final double ATTACK_RANGE_SQR = 3.4 * 3.4;
+    private static final int PATH_REFRESH_TICKS = 10;
+    private static final int MAX_PATH_NODES = 600;
 
     private static int ticksUntilNextThought = THINK_INTERVAL_TICKS;
     private static int combatCooldown;
+    private static int pathRefresh;
     private static UUID followTarget;
     private static boolean combatEnabled;
+    private static List<BlockPos> currentPath = new ArrayList<>();
+    private static BlockPos lastPathGoal;
     private static final AtomicBoolean THINKING = new AtomicBoolean(false);
 
     private ElyraAIController() {}
@@ -57,16 +72,18 @@ public final class ElyraAIController {
         if (containsAny(normalized, "sigueme", "ven conmigo", "ven aqui", "acercate", "acercate a mi")
                 || normalized.matches("(?s).*\\bven\\b.*")) {
             followTarget = caller.getUUID();
+            clearPath();
             actionNote = "Has empezado a seguir a " + caller.getName().getString() + ".";
         } else if (containsAny(normalized, "parate", "detente", "quieta", "espera", "deja de seguir", "stop")) {
             followTarget = null;
+            clearPath();
             actionNote = "Te has detenido y has dejado de seguir al jugador.";
         }
 
         if (containsAny(normalized, "deja de atacar", "no ataques", "calma", "desactiva combate")) {
             combatEnabled = false;
             actionNote += " Has desactivado el combate automático.";
-        } else if (containsAny(normalized, "ataca", "defiendete", "defiendeme", "protegeme", "protege me")) {
+        } else if (containsAny(normalized, "ataca", "defiend", "defensa", "protege", "proteger", "ayudame", "ayudame", "combate")) {
             combatEnabled = true;
             actionNote += " Has activado la defensa automática contra monstruos cercanos.";
         }
@@ -117,10 +134,11 @@ public final class ElyraAIController {
             ticksUntilNextThought = THINK_INTERVAL_TICKS;
             followTarget = null;
             combatEnabled = false;
+            clearPath();
             return;
         }
 
-        updateFollow(elyra, server);
+        updateMovement(elyra, server);
         updateCombat(elyra);
 
         if (THINKING.get()) {
@@ -155,31 +173,178 @@ public final class ElyraAIController {
         );
     }
 
-    private static void updateFollow(ElyraPlayer elyra, MinecraftServer server) {
-        if (followTarget == null) {
+    private static void updateMovement(ElyraPlayer elyra, MinecraftServer server) {
+        LivingEntity movementTarget = null;
+        double stoppingDistance = FOLLOW_DISTANCE;
+
+        if (combatEnabled) {
+            Monster enemy = findNearestMonster(elyra, 12.0);
+            if (enemy != null) {
+                movementTarget = enemy;
+                stoppingDistance = 2.2;
+            }
+        }
+
+        if (movementTarget == null && followTarget != null) {
+            ServerPlayer player = server.getPlayerList().getPlayer(followTarget);
+            if (player == null || player.level() != elyra.level()) {
+                followTarget = null;
+                clearPath();
+            } else {
+                movementTarget = player;
+            }
+        }
+
+        if (movementTarget == null) {
             return;
         }
 
-        ServerPlayer target = server.getPlayerList().getPlayer(followTarget);
-        if (target == null || target.level() != elyra.level()) {
-            followTarget = null;
+        double dx = movementTarget.getX() - elyra.getX();
+        double dz = movementTarget.getZ() - elyra.getZ();
+        double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+
+        if (horizontalDistance <= stoppingDistance) {
+            faceEntity(elyra, movementTarget);
+            clearPath();
             return;
         }
 
-        double dx = target.getX() - elyra.getX();
-        double dz = target.getZ() - elyra.getZ();
-        double distance = Math.sqrt(dx * dx + dz * dz);
+        BlockPos goal = BlockPos.containing(
+                movementTarget.getX(), movementTarget.getY(), movementTarget.getZ());
 
-        if (distance <= FOLLOW_DISTANCE || distance < 0.001) {
+        if (--pathRefresh <= 0 || currentPath.isEmpty()
+                || lastPathGoal == null || !lastPathGoal.closerToCenterThan(goal, 2.0)) {
+            currentPath = findPath((ServerLevel) elyra.level(),
+                    BlockPos.containing(elyra.getX(), elyra.getY(), elyra.getZ()), goal);
+            lastPathGoal = goal;
+            pathRefresh = PATH_REFRESH_TICKS;
+        }
+
+        while (!currentPath.isEmpty()) {
+            BlockPos waypoint = currentPath.get(0);
+            double wx = waypoint.getX() + 0.5 - elyra.getX();
+            double wz = waypoint.getZ() + 0.5 - elyra.getZ();
+            if (Math.sqrt(wx * wx + wz * wz) < 0.35
+                    && Math.abs(waypoint.getY() - elyra.getY()) < 1.1) {
+                currentPath.remove(0);
+            } else {
+                break;
+            }
+        }
+
+        if (currentPath.isEmpty()) {
             return;
         }
 
-        double step = Math.min(FOLLOW_SPEED, distance - FOLLOW_DISTANCE);
-        double moveX = dx / distance * step;
-        double moveZ = dz / distance * step;
+        BlockPos waypoint = currentPath.get(0);
+        double moveX = waypoint.getX() + 0.5 - elyra.getX();
+        double moveZ = waypoint.getZ() + 0.5 - elyra.getZ();
+        double distance = Math.sqrt(moveX * moveX + moveZ * moveZ);
+        if (distance < 0.001) {
+            return;
+        }
 
-        elyra.setYRot((float) (Math.atan2(-moveX, moveZ) * (180.0 / Math.PI)));
-        elyra.move(MoverType.SELF, new Vec3(moveX, 0.0, moveZ));
+        float yaw = (float) (Math.atan2(-moveX, moveZ) * (180.0 / Math.PI));
+        elyra.setYRot(yaw);
+        elyra.setYHeadRot(yaw);
+        elyra.setYBodyRot(yaw);
+
+        if (waypoint.getY() > elyra.blockPosition().getY()
+                && distance < 0.9 && elyra.onGround()) {
+            Vec3 velocity = elyra.getDeltaMovement();
+            elyra.setDeltaMovement(velocity.x, 0.42, velocity.z);
+        }
+
+        double step = Math.min(MOVE_SPEED, distance);
+        elyra.move(MoverType.SELF, new Vec3(moveX / distance * step, 0.0, moveZ / distance * step));
+    }
+
+    private static List<BlockPos> findPath(ServerLevel level, BlockPos start, BlockPos goal) {
+        if (start.equals(goal)) {
+            return new ArrayList<>();
+        }
+
+        PriorityQueue<PathNode> open = new PriorityQueue<>(Comparator.comparingDouble(PathNode::score));
+        Map<BlockPos, Double> costs = new HashMap<>();
+        Map<BlockPos, BlockPos> parents = new HashMap<>();
+        Set<BlockPos> closed = new HashSet<>();
+
+        open.add(new PathNode(start, heuristic(start, goal)));
+        costs.put(start, 0.0);
+
+        int visited = 0;
+        while (!open.isEmpty() && visited++ < MAX_PATH_NODES) {
+            PathNode current = open.poll();
+            BlockPos currentPos = current.position();
+
+            if (!closed.add(currentPos)) {
+                continue;
+            }
+
+            if (currentPos.distManhattan(goal) <= 1) {
+                return reconstructPath(parents, start, currentPos);
+            }
+
+            for (int[] direction : HORIZONTAL_DIRECTIONS) {
+                int x = currentPos.getX() + direction[0];
+                int z = currentPos.getZ() + direction[1];
+
+                for (int dy : new int[]{0, 1, -1}) {
+                    BlockPos next = new BlockPos(x, currentPos.getY() + dy, z);
+                    if (closed.contains(next) || !isWalkable(level, next)) {
+                        continue;
+                    }
+
+                    double newCost = costs.get(currentPos) + 1.0 + Math.abs(dy) * 0.65;
+                    if (newCost >= costs.getOrDefault(next, Double.POSITIVE_INFINITY)) {
+                        continue;
+                    }
+
+                    costs.put(next, newCost);
+                    parents.put(next, currentPos);
+                    open.add(new PathNode(next, newCost + heuristic(next, goal)));
+                }
+            }
+        }
+
+        return new ArrayList<>();
+    }
+
+    private static final int[][] HORIZONTAL_DIRECTIONS = {
+            {1, 0}, {-1, 0}, {0, 1}, {0, -1}
+    };
+
+    private static boolean isWalkable(ServerLevel level, BlockPos feet) {
+        BlockPos head = feet.above();
+        BlockPos floor = feet.below();
+
+        if (!level.hasChunkAt(feet) || !level.hasChunkAt(head) || !level.hasChunkAt(floor)) {
+            return false;
+        }
+
+        return level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                && level.getBlockState(head).getCollisionShape(level, head).isEmpty()
+                && !level.getBlockState(floor).getCollisionShape(level, floor).isEmpty();
+    }
+
+    private static double heuristic(BlockPos from, BlockPos to) {
+        return Math.abs(from.getX() - to.getX())
+                + Math.abs(from.getZ() - to.getZ())
+                + Math.abs(from.getY() - to.getY()) * 1.5;
+    }
+
+    private static List<BlockPos> reconstructPath(
+            Map<BlockPos, BlockPos> parents, BlockPos start, BlockPos end) {
+        List<BlockPos> path = new ArrayList<>();
+        BlockPos cursor = end;
+        while (!cursor.equals(start)) {
+            path.add(0, cursor);
+            cursor = parents.get(cursor);
+            if (cursor == null) {
+                return new ArrayList<>();
+            }
+        }
+        return path;
     }
 
     private static void updateCombat(ElyraPlayer elyra) {
@@ -188,21 +353,50 @@ public final class ElyraAIController {
         }
 
         combatCooldown = 10;
-        ServerLevel level = (ServerLevel) elyra.level();
-        Monster target = level.getEntitiesOfClass(
-                        Monster.class,
-                        elyra.getBoundingBox().inflate(4.0),
-                        Monster::isAlive
-                ).stream()
-                .filter(monster -> elyra.distanceToSqr(monster) <= ATTACK_RANGE_SQR)
-                .min((a, b) -> Double.compare(
-                        elyra.distanceToSqr(a), elyra.distanceToSqr(b)))
-                .orElse(null);
+        Monster target = findNearestMonster(elyra, 4.0);
+        if (target == null) {
+            return;
+        }
 
-        if (target != null && elyra.getAttackStrengthScale(0.5F) >= 1.0F) {
+        faceEntity(elyra, target);
+        if (elyra.getAttackStrengthScale(0.5F) >= 1.0F) {
             elyra.attack(target);
         }
     }
+
+    private static Monster findNearestMonster(ElyraPlayer elyra, double radius) {
+        ServerLevel level = (ServerLevel) elyra.level();
+        double radiusSqr = radius * radius;
+        return level.getEntitiesOfClass(
+                        Monster.class,
+                        elyra.getBoundingBox().inflate(radius),
+                        Monster::isAlive
+                ).stream()
+                .filter(monster -> elyra.distanceToSqr(monster) <= radiusSqr)
+                .min(Comparator.comparingDouble(elyra::distanceToSqr))
+                .orElse(null);
+    }
+
+    private static void faceEntity(ElyraPlayer elyra, LivingEntity target) {
+        double dx = target.getX() - elyra.getX();
+        double dy = target.getEyeY() - elyra.getEyeY();
+        double dz = target.getZ() - elyra.getZ();
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        float yaw = (float) (Math.atan2(-dx, dz) * (180.0 / Math.PI));
+        float pitch = (float) (-Math.atan2(dy, horizontal) * (180.0 / Math.PI));
+        elyra.setYRot(yaw);
+        elyra.setYHeadRot(yaw);
+        elyra.setYBodyRot(yaw);
+        elyra.setXRot(pitch);
+    }
+
+    private static void clearPath() {
+        currentPath.clear();
+        lastPathGoal = null;
+        pathRefresh = 0;
+    }
+
+    private record PathNode(BlockPos position, double score) {}
 
     private static boolean isCallingElyra(String message) {
         return message != null && message.matches("(?isu).*\\belyra\\b.*");
@@ -253,7 +447,7 @@ public final class ElyraAIController {
         }
 
         String nearbyCreatures = level.getEntitiesOfClass(
-                        net.minecraft.world.entity.LivingEntity.class,
+                        LivingEntity.class,
                         elyra.getBoundingBox().inflate(12),
                         entity -> entity != elyra && entity.isAlive()
                 ).stream()

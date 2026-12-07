@@ -244,11 +244,7 @@ public final class ElyraSurvivalController {
             }
         }
 
-        craftSticks(elyra);
-        craftCraftingTable(elyra);
-        craftWoodenPickaxe(elyra);
-        craftStonePickaxe(elyra);
-        craftWoodenAxe(elyra);
+        ElyraCraftingController.craftBasicProgression(elyra);
     }
 
     private static void craftSticks(ElyraPlayer elyra) {

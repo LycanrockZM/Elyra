@@ -76,7 +76,7 @@ public final class ElyraSurvivalController {
                 .filter(item -> item.level() == elyra.level())
                 .min(Comparator.comparingDouble(elyra::distanceToSqr));
 
-        if (dropped.isPresent()) {
+        if (dropped.isPresent() && elyra.getInventory().getFreeSlot() >= 0) {
             return BlockPos.containing(dropped.get().getX(), dropped.get().getY(), dropped.get().getZ());
         }
 
@@ -124,7 +124,7 @@ public final class ElyraSurvivalController {
         int bestNutrition = 0;
         float bestSaturation = -1.0F;
 
-        for (int slot = 0; slot < 9; slot++) {
+        for (int slot = 0; slot < 36; slot++) {
             ItemStack stack = elyra.getInventory().getItem(slot);
             if (stack.isEmpty()) continue;
             FoodProperties food = stack.get(DataComponents.FOOD);
@@ -138,7 +138,14 @@ public final class ElyraSurvivalController {
         }
 
         if (bestSlot < 0) return false;
-        elyra.getInventory().setSelectedSlot(bestSlot);
+        if (bestSlot >= 9) {
+            ItemStack held = elyra.getInventory().getSelectedItem().copy();
+            ItemStack food = elyra.getInventory().getItem(bestSlot);
+            elyra.getInventory().setItem(bestSlot, held);
+            elyra.getInventory().setSelectedItem(food);
+        } else {
+            elyra.getInventory().setSelectedSlot(bestSlot);
+        }
         elyra.startUsingItem(InteractionHand.MAIN_HAND);
         return true;
     }

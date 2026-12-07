@@ -39,6 +39,7 @@ public final class ElyraSurvivalController {
         if (tryEat(elyra) || elyra.isUsingItem()) return;
         if (movementPaused) return;
         craftBasicMaterials(elyra);
+        if (ElyraShelterController.tick(elyra, movementPaused)) return;
 
         if (actionCooldown > 0) return;
         actionCooldown = 10;
@@ -72,7 +73,7 @@ public final class ElyraSurvivalController {
 
         if (resourceTarget == null && resourceSearchCooldown == 0
                 && elyra.getInventory().getFreeSlot() >= 0) {
-            if (countTaggedItems(elyra, ItemTags.PLANKS) < 32) {
+            if (countTaggedItems(elyra, ItemTags.PLANKS) < 48) {
                 resourceTarget = findNearbyLog(level, elyra.blockPosition(), 7);
                 stoneTarget = false;
             } else if (countItem(elyra, Items.WOODEN_PICKAXE) > 0
@@ -152,6 +153,7 @@ public final class ElyraSurvivalController {
 
     public static String currentTask(ElyraPlayer elyra) {
         if (elyra.getFoodData().getFoodLevel() <= 14) return "Buscando comida o intentando alimentarse.";
+        if (ElyraShelterController.status().startsWith("Construyendo")) return ElyraShelterController.status();
         if (resourceTarget != null) {
             String activity = oreTarget ? "Minando minerales: "
                     : stoneTarget ? "Minando piedra para conseguir adoquín: "
@@ -395,6 +397,7 @@ public final class ElyraSurvivalController {
         stoneTarget = false;
         oreTarget = false;
         resourceSearchCooldown = 0;
+        ElyraShelterController.reset();
     }
 
     private static int countTaggedItems(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag) {

@@ -63,19 +63,17 @@ public final class ElyraSurvivalController {
                     && elyra.mayInteract(level, resourceTarget)
                     && state.getDestroySpeed(level, resourceTarget) >= 0.0F) {
                 if (oreTarget) {
-                    Item pickaxe = requiredPickaxe(state);
-                    if (countItem(elyra, pickaxe) == 0) {
+                    if (!hasPickaxeAtLeast(elyra, requiredPickaxeTier(state))) {
                         resourceTarget = null;
                         oreTarget = false;
                         resourceSearchCooldown = 100;
                         return;
                     }
-                    equipItem(elyra, pickaxe);
+                    equipBestPickaxe(elyra);
                 } else if (stoneTarget) {
-                    equipItem(elyra, countItem(elyra, Items.STONE_PICKAXE) > 0
-                            ? Items.STONE_PICKAXE : Items.WOODEN_PICKAXE);
-                } else if (countItem(elyra, Items.WOODEN_AXE) > 0) {
-                    equipItem(elyra, Items.WOODEN_AXE);
+                    equipBestPickaxe(elyra);
+                } else if (hasToolInTag(elyra, ItemTags.AXES)) {
+                    equipBestAxe(elyra);
                 }
                 if (elyra.gameMode.destroyBlock(resourceTarget)) {
                     resourceTarget = null;
@@ -334,10 +332,60 @@ public final class ElyraSurvivalController {
         return path.endsWith("_ore") || path.startsWith("ore_") || path.contains("_ore_");
     }
 
-    private static Item requiredPickaxe(BlockState state) {
-        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL)) return Items.DIAMOND_PICKAXE;
-        if (state.is(BlockTags.NEEDS_IRON_TOOL)) return Items.IRON_PICKAXE;
-        return Items.STONE_PICKAXE;
+    private static int requiredPickaxeTier(BlockState state) {
+        if (state.is(BlockTags.NEEDS_DIAMOND_TOOL)) return 5;
+        if (state.is(BlockTags.NEEDS_IRON_TOOL)) return 4;
+        return 2;
+    }
+
+    private static boolean hasPickaxeAtLeast(ElyraPlayer elyra, int requiredTier) {
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.is(ItemTags.PICKAXES) && toolTier(stack) >= requiredTier) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasToolInTag(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag) {
+        for (int slot = 0; slot < 36; slot++) {
+            if (elyra.getInventory().getItem(slot).is(tag)) return true;
+        }
+        return false;
+    }
+
+    private static void equipBestPickaxe(ElyraPlayer elyra) {
+        equipBestTaggedTool(elyra, ItemTags.PICKAXES);
+    }
+
+    private static void equipBestAxe(ElyraPlayer elyra) {
+        equipBestTaggedTool(elyra, ItemTags.AXES);
+    }
+
+    private static void equipBestTaggedTool(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag) {
+        Item best = null;
+        int bestTier = -1;
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (stack.isEmpty() || !stack.is(tag)) continue;
+            int tier = toolTier(stack);
+            if (tier > bestTier) {
+                best = stack.getItem();
+                bestTier = tier;
+            }
+        }
+        if (best != null) equipItem(elyra, best);
+    }
+
+    private static int toolTier(ItemStack stack) {
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        if (path.contains("netherite")) return 6;
+        if (path.contains("diamond")) return 5;
+        if (path.contains("iron") || path.contains("steel") || path.contains("titanium")
+                || path.contains("tungsten")) return 4;
+        if (path.contains("copper") || path.contains("bronze") || path.contains("silver")) return 3;
+        if (path.contains("stone") || path.contains("flint")) return 2;
+        if (path.contains("golden") || path.contains("wooden")) return 1;
+        return 2;
     }
 
     private static BlockPos findNearbyOre(ServerLevel level, BlockPos origin, int radius, ElyraPlayer elyra) {
@@ -349,7 +397,7 @@ public final class ElyraSurvivalController {
             if (!level.hasChunkAt(pos) || !elyra.mayInteract(level, pos)) continue;
             BlockState state = level.getBlockState(pos);
             if (!isOre(state) || state.getDestroySpeed(level, pos) < 0.0F) continue;
-            if (countItem(elyra, requiredPickaxe(state)) == 0) continue;
+            if (!hasPickaxeAtLeast(elyra, requiredPickaxeTier(state))) continue;
             if ((state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE))
                     && countItem(elyra, Items.COAL) >= 16) continue;
             if ((state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE))

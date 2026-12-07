@@ -229,6 +229,7 @@ public final class ElyraShelterController {
     }
 
     public static String status() {
+        if (buildOrigin != null && BUILD_QUEUE.isEmpty()) return "Preparando el terreno para el refugio.";
         if (!BUILD_QUEUE.isEmpty()) return "Construyendo un refugio (" + (REQUIRED_BLOCKS - BUILD_QUEUE.size())
                 + "/" + REQUIRED_BLOCKS + " bloques).";
         return completed ? "Refugio construido." : "Sin refugio construido.";

@@ -118,15 +118,6 @@ public final class ElyraFarmingController {
         return false;
     }
 
-    private static int countItem(ElyraPlayer elyra, Item item) {
-        int count = 0;
-        for (int slot = 0; slot < 36; slot++) {
-            ItemStack stack = elyra.getInventory().getItem(slot);
-            if (!stack.isEmpty() && stack.is(item)) count += stack.getCount();
-        }
-        return count;
-    }
-
     private static void plantNearbyEmptyFarmland(ServerLevel level, ElyraPlayer elyra, BlockPos origin) {
         BlockPos farmland = StreamSupport.stream(BlockPos.betweenClosed(
                         origin.offset(-6, -2, -6), origin.offset(6, 2, 6)).spliterator(), false)

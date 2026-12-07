@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -169,6 +170,7 @@ public final class ElyraAIController {
         BlockPos pos = hit.getBlockPos();
         var state = level.getBlockState(pos);
         return state.getBlock().getName().getString()
+                + " [" + BuiltInRegistries.BLOCK.getKey(state.getBlock()) + "]"
                 + " en X=" + pos.getX() + ", Y=" + pos.getY() + ", Z=" + pos.getZ()
                 + ". Si no sabes qué hace ese bloque por su nombre, pregunta al jugador; no inventes su función.";
     }
@@ -665,6 +667,7 @@ public final class ElyraAIController {
             var state = level.getBlockState(lookedPos);
             lookedAtBlock = "Bloque que tienes delante (hasta 6 bloques): "
                     + state.getBlock().getName().getString()
+                    + " [" + BuiltInRegistries.BLOCK.getKey(state.getBlock()) + "]"
                     + " en X=" + lookedPos.getX()
                     + ", Y=" + lookedPos.getY()
                     + ", Z=" + lookedPos.getZ();

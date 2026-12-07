@@ -98,6 +98,9 @@ public final class ElyraSurvivalController {
      * created by her own mining and pick them up through vanilla collision.
      */
     public static BlockPos getNavigationTarget(ElyraPlayer elyra) {
+        BlockPos shelterTarget = ElyraShelterController.getNavigationTarget(elyra);
+        if (shelterTarget != null) return shelterTarget;
+
         ServerLevel level = (ServerLevel) elyra.level();
         Optional<ItemEntity> dropped = level.getEntitiesOfClass(
                         ItemEntity.class,

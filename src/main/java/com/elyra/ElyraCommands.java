@@ -100,8 +100,8 @@ public final class ElyraCommands {
     private static int testAI(CommandSourceStack source) {
         MinecraftServer server = source.getServer();
 
-        source.sendSuccess(
-            () -> Component.literal("Conectando con Elyra AI..."),
+        server.getPlayerList().broadcastSystemMessage(
+            Component.literal("Elyra: Estoy pensando..."),
             false
         );
 
@@ -113,14 +113,15 @@ public final class ElyraCommands {
                         ? error.getCause()
                         : error;
 
-                source.sendFailure(
-                    Component.literal("Error de Elyra AI: " + cause.getMessage())
+                server.getPlayerList().broadcastSystemMessage(
+                    Component.literal("Elyra AI: Error de conexión: " + cause.getMessage()),
+                    false
                 );
                 return;
             }
 
-            source.sendSuccess(
-                () -> Component.literal("Respuesta de Elyra AI: " + response),
+            server.getPlayerList().broadcastSystemMessage(
+                Component.literal("Elyra: " + response),
                 false
             );
         }));

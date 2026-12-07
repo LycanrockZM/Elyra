@@ -1,9 +1,7 @@
 package com.elyra;
 
-import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.ServerChatEvent;
 
 @Mod(Elyra.MODID)
 public class Elyra {

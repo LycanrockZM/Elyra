@@ -6,7 +6,7 @@ Elyra es un acompañante autónomo para servidores Minecraft Java **26.3 con Neo
 
 - Minecraft Java Edition 26.3.
 - NeoForge 26.3 compatible con la versión indicada en `gradle.properties`.
-- Java 25 en el entorno de compilación.
+- Java 25 tanto en el servidor como en el entorno de compilación.
 - Un servidor con permiso para instalar mods (por ejemplo, FalixNodes).
 - Acceso HTTPS al Worker de Cloudflare AI configurado para Elyra.
 

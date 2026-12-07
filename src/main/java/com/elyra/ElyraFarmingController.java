@@ -12,6 +12,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.phys.BlockHitResult;
@@ -68,7 +69,7 @@ public final class ElyraFarmingController {
 
     private static void prepareNearbyFarmland(ServerLevel level, ElyraPlayer elyra, BlockPos origin) {
         if (elyra.getInventory().getFreeSlot() < 0) return;
-        if (countItem(elyra, Items.WOODEN_HOE) == 0) return;
+        if (!ElyraSurvivalController.hasToolInTag(elyra, ItemTags.HOES)) return;
 
         BlockPos soil = StreamSupport.stream(BlockPos.betweenClosed(
                         origin.offset(-4, -2, -4), origin.offset(4, 2, 4)).spliterator(), false)
@@ -82,9 +83,9 @@ public final class ElyraFarmingController {
                 .orElse(null);
         if (soil == null || !elyra.mayInteract(level, soil)) return;
 
-        ElyraSurvivalController.equipItem(elyra, Items.WOODEN_HOE);
+        ElyraSurvivalController.equipBestHoe(elyra);
         ItemStack hoe = elyra.getInventory().getSelectedItem();
-        if (hoe.isEmpty() || !hoe.is(Items.WOODEN_HOE)) return;
+        if (hoe.isEmpty() || !hoe.is(ItemTags.HOES)) return;
 
         BlockHitResult hit = new BlockHitResult(
                 new Vec3(soil.getX() + 0.5, soil.getY() + 1.0, soil.getZ() + 0.5),

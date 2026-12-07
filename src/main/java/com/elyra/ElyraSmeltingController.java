@@ -1,0 +1,156 @@
+package com.elyra;
+
+import java.util.Comparator;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
+
+/**
+ * Operates a real vanilla furnace block entity. The furnace itself performs
+ * recipe checks, fuel consumption, cooking progress and output production.
+ */
+public final class ElyraSmeltingController {
+    private static int cooldown;
+
+    private ElyraSmeltingController() {}
+
+    public static void tick(ElyraPlayer elyra) {
+        if (cooldown > 0) {
+            cooldown--;
+            return;
+        }
+        cooldown = 20;
+
+        ServerLevel level = (ServerLevel) elyra.level();
+        FurnaceBlockEntity furnace = findFurnace(level, elyra.blockPosition(), 12);
+
+        if (furnace == null) {
+            if (!hasSmeltable(elyra) || countItem(elyra, Items.COAL) + countItem(elyra, Items.CHARCOAL) == 0) return;
+            BlockPos placeAt = findFurnaceSite(level, elyra.blockPosition());
+            if (placeAt == null || !takeOne(elyra, Items.FURNACE)) return;
+            level.setBlock(placeAt, Blocks.FURNACE.defaultBlockState(), 3);
+            if (!(level.getBlockEntity(placeAt) instanceof FurnaceBlockEntity placed)) return;
+            furnace = placed;
+            ElyraWorldMemoryStore.recordMilestone(
+                    "Elyra colocó un horno en X=" + placeAt.getX()
+                            + ", Y=" + placeAt.getY() + ", Z=" + placeAt.getZ());
+        }
+
+        ItemStack output = furnace.getItem(2);
+        if (!output.isEmpty()) {
+            ItemStack copy = output.copy();
+            if (elyra.getInventory().add(copy)) {
+                furnace.setItem(2, ItemStack.EMPTY);
+            }
+        }
+
+        if (furnace.getItem(0).isEmpty()) {
+            ItemStack ore = takeFirstSmeltable(elyra);
+            if (!ore.isEmpty()) furnace.setItem(0, ore);
+        }
+
+        if (furnace.getItem(1).isEmpty()) {
+            ItemStack fuel = takeFirstFuel(elyra);
+            if (!fuel.isEmpty()) furnace.setItem(1, fuel);
+        }
+
+        furnace.setChanged();
+    }
+
+    public static BlockPos getNavigationTarget(ElyraPlayer elyra) {
+        ServerLevel level = (ServerLevel) elyra.level();
+        FurnaceBlockEntity furnace = findFurnace(level, elyra.blockPosition(), 20);
+        if (furnace == null) return null;
+
+        boolean hasWork = !furnace.getItem(0).isEmpty() || !furnace.getItem(2).isEmpty();
+        if (!hasWork) return null;
+        BlockPos pos = furnace.getBlockPos();
+        return elyra.distanceToSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) > 9.0
+                ? pos : null;
+    }
+
+    private static FurnaceBlockEntity findFurnace(ServerLevel level, BlockPos origin, int radius) {
+        return BlockPos.betweenClosed(
+                        origin.offset(-radius, -4, -radius),
+                        origin.offset(radius, 4, radius))
+                .stream()
+                .filter(level::hasChunkAt)
+                .map(level::getBlockEntity)
+                .filter(FurnaceBlockEntity.class::isInstance)
+                .map(FurnaceBlockEntity.class::cast)
+                .min(Comparator.comparingDouble(entity -> origin.distSqr(entity.getBlockPos())))
+                .orElse(null);
+    }
+
+    private static BlockPos findFurnaceSite(ServerLevel level, BlockPos origin) {
+        for (int radius = 1; radius <= 3; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        BlockPos candidate = origin.offset(dx, dy, dz);
+                        if (!level.hasChunkAt(candidate) || !level.getBlockState(candidate).isAir()) continue;
+                        if (level.getBlockState(candidate.below()).getCollisionShape(level, candidate.below()).isEmpty()) continue;
+                        if (level.getBlockState(candidate).getFluidState().isEmpty()) return candidate.immutable();
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasSmeltable(ElyraPlayer elyra) {
+        for (int slot = 0; slot < 36; slot++) {
+            if (isSmeltable(elyra.getInventory().getItem(slot))) return true;
+        }
+        return false;
+    }
+
+    private static boolean isSmeltable(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(Items.RAW_IRON) || stack.is(Items.RAW_COPPER)
+                || stack.is(Items.IRON_ORE) || stack.is(Items.DEEPSLATE_IRON_ORE)
+                || stack.is(Items.COPPER_ORE) || stack.is(Items.DEEPSLATE_COPPER_ORE));
+    }
+
+    private static ItemStack takeFirstSmeltable(ElyraPlayer elyra) {
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (isSmeltable(stack)) return elyra.getInventory().removeItem(slot, 1);
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static ItemStack takeFirstFuel(ElyraPlayer elyra) {
+        for (Item fuel : new Item[]{Items.COAL, Items.CHARCOAL}) {
+            for (int slot = 0; slot < 36; slot++) {
+                ItemStack stack = elyra.getInventory().getItem(slot);
+                if (!stack.isEmpty() && stack.is(fuel)) return elyra.getInventory().removeItem(slot, 1);
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean takeOne(ElyraPlayer elyra, Item item) {
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (stack.isEmpty() || !stack.is(item)) continue;
+            stack.shrink(1);
+            elyra.getInventory().setChanged();
+            return true;
+        }
+        return false;
+    }
+
+    private static int countItem(ElyraPlayer elyra, Item item) {
+        int count = 0;
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.is(item)) count += stack.getCount();
+        }
+        return count;
+    }
+}

@@ -6,6 +6,7 @@ on:
       - main
       - master
       - feature/elyra-natural-autonomy
+      - feature/elyra-survival-systems
     paths:
       - "cloudflare-worker/**"
       - ".github/workflows/deploy-elyra-ai.yml"

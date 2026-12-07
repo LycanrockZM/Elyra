@@ -54,7 +54,8 @@ public final class ElyraAIController {
         String normalized = normalize(request);
         String actionNote = "No has ejecutado ninguna acción física.";
 
-        if (containsAny(normalized, "sigueme", "ven conmigo", "ven aqui", "ven aquí", "acercate", "acercate a mi")) {
+        if (containsAny(normalized, "sigueme", "ven conmigo", "ven aqui", "acercate", "acercate a mi")
+                || normalized.matches("(?s).*\\bven\\b.*")) {
             followTarget = caller.getUUID();
             actionNote = "Has empezado a seguir a " + caller.getName().getString() + ".";
         } else if (containsAny(normalized, "parate", "detente", "quieta", "espera", "deja de seguir", "stop")) {
@@ -65,7 +66,7 @@ public final class ElyraAIController {
         if (containsAny(normalized, "deja de atacar", "no ataques", "calma", "desactiva combate")) {
             combatEnabled = false;
             actionNote += " Has desactivado el combate automático.";
-        } else if (containsAny(normalized, "ataca", "defiendete", "protegeme", "protege me")) {
+        } else if (containsAny(normalized, "ataca", "defiendete", "defiendeme", "protegeme", "protege me")) {
             combatEnabled = true;
             actionNote += " Has activado la defensa automática contra monstruos cercanos.";
         }

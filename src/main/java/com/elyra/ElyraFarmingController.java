@@ -36,8 +36,8 @@ public final class ElyraFarmingController {
         ServerLevel level = (ServerLevel) elyra.level();
         BlockPos origin = elyra.blockPosition();
         BlockPos ripeCrop = StreamSupport.stream(BlockPos.betweenClosed(
-                        origin.offset(-8, -3, -8), origin.offset(8, 3, 8)).spliterator(), false)
-                .filter(pos -> level.hasChunkAt(pos))
+                        origin.offset(-4, -2, -4), origin.offset(4, 2, 4)).spliterator(), false)
+                .filter(pos -> level.hasChunkAt(pos) && origin.distSqr(pos) <= 20.25)
                 .filter(pos -> {
                     var state = level.getBlockState(pos);
                     return (state.is(Blocks.WHEAT) || state.is(Blocks.CARROTS)
@@ -68,8 +68,8 @@ public final class ElyraFarmingController {
         if (countItem(elyra, Items.WOODEN_HOE) == 0) return;
 
         BlockPos soil = StreamSupport.stream(BlockPos.betweenClosed(
-                        origin.offset(-6, -2, -6), origin.offset(6, 2, 6)).spliterator(), false)
-                .filter(pos -> level.hasChunkAt(pos))
+                        origin.offset(-4, -2, -4), origin.offset(4, 2, 4)).spliterator(), false)
+                .filter(pos -> level.hasChunkAt(pos) && origin.distSqr(pos) <= 20.25)
                 .filter(pos -> level.getBlockState(pos).is(Blocks.DIRT)
                         || level.getBlockState(pos).is(Blocks.GRASS_BLOCK))
                 .filter(pos -> level.getBlockState(pos.above()).isAir())
@@ -97,7 +97,8 @@ public final class ElyraFarmingController {
         for (int dx = -4; dx <= 4; dx++) {
             for (int dz = -4; dz <= 4; dz++) {
                 if (Math.abs(dx) + Math.abs(dz) > 4) continue;
-                if (level.getBlockState(soil.offset(dx, 0, dz)).is(Blocks.WATER)) return true;
+                BlockPos water = soil.offset(dx, 0, dz);
+                if (level.hasChunkAt(water) && level.getBlockState(water).is(Blocks.WATER)) return true;
             }
         }
         return false;
@@ -115,7 +116,7 @@ public final class ElyraFarmingController {
     private static void plantNearbyEmptyFarmland(ServerLevel level, ElyraPlayer elyra, BlockPos origin) {
         BlockPos farmland = StreamSupport.stream(BlockPos.betweenClosed(
                         origin.offset(-6, -2, -6), origin.offset(6, 2, 6)).spliterator(), false)
-                .filter(pos -> level.hasChunkAt(pos))
+                .filter(pos -> level.hasChunkAt(pos) && origin.distSqr(pos) <= 20.25)
                 .filter(pos -> level.getBlockState(pos).is(Blocks.FARMLAND))
                 .filter(pos -> level.getBlockState(pos.above()).isAir())
                 .map(BlockPos::immutable)

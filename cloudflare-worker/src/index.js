@@ -1,5 +1,5 @@
 
-const MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 
 const SYSTEM_PROMPT = `
 Eres Elyra, una jugadora autónoma de Minecraft.

@@ -13,6 +13,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.food.FoodProperties;
@@ -337,6 +338,39 @@ public final class ElyraSurvivalController {
             amount -= taken;
         }
         elyra.getInventory().setChanged();
+    }
+
+    public static void equipBestArmor(ElyraPlayer elyra) {
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack candidate = elyra.getInventory().getItem(slot);
+            if (candidate.isEmpty()) continue;
+
+            EquipmentSlot equipmentSlot = elyra.getEquipmentSlotForItem(candidate);
+            if (!equipmentSlot.isArmor() || !elyra.isEquippableInSlot(candidate, equipmentSlot)) continue;
+
+            ItemStack current = elyra.getItemBySlot(equipmentSlot);
+            if (!current.isEmpty() && armorScore(current) >= armorScore(candidate)) continue;
+
+            ItemStack equipped = elyra.getInventory().removeItem(slot, 1);
+            if (equipped.isEmpty()) continue;
+            elyra.setItemSlot(equipmentSlot, equipped);
+            if (!current.isEmpty()) elyra.getInventory().add(current);
+            elyra.getInventory().setChanged();
+        }
+    }
+
+    private static int armorScore(ItemStack stack) {
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        int material = path.contains("netherite") ? 6
+                : path.contains("diamond") ? 5
+                : path.contains("iron") ? 4
+                : path.contains("chainmail") ? 3
+                : path.contains("golden") ? 2
+                : path.contains("turtle") ? 2
+                : path.contains("leather") ? 1 : 1;
+        int durability = stack.getMaxDamage() <= 0 ? 100
+                : 100 - (stack.getDamageValue() * 100 / stack.getMaxDamage());
+        return material * 100 + durability;
     }
 
     public static void equipBestWeapon(ElyraPlayer elyra) {

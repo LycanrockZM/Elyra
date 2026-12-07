@@ -132,7 +132,8 @@ public final class ElyraFarmingController {
     }
 
     private static void plantAt(ServerLevel level, ElyraPlayer elyra, BlockPos farmland, BlockPos cropPos, Item preferredSeed) {
-        if (!level.getBlockState(farmland).is(Blocks.FARMLAND)
+        if (!elyra.mayInteract(level, farmland)
+                || !level.getBlockState(farmland).is(Blocks.FARMLAND)
                 || !level.getBlockState(cropPos).isAir()) return;
 
         List<CropSeed> seeds = new ArrayList<>();

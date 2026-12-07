@@ -63,6 +63,10 @@ public final class ElyraSmeltingController {
         furnace.setChanged();
     }
 
+    public static boolean hasNearbyFurnace(ElyraPlayer elyra) {
+        return findFurnace((ServerLevel) elyra.level(), elyra.blockPosition(), 20) != null;
+    }
+
     public static BlockPos getNavigationTarget(ElyraPlayer elyra) {
         ServerLevel level = (ServerLevel) elyra.level();
         FurnaceBlockEntity furnace = findFurnace(level, elyra.blockPosition(), 20);

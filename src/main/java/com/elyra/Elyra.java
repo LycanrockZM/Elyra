@@ -9,5 +9,6 @@ public class Elyra {
 
     public Elyra() {
         NeoForge.EVENT_BUS.addListener(ElyraCommands::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(ElyraAIController::onServerTick);
     }
 }

@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - master
+      - feature/elyra-natural-autonomy
     paths:
       - "cloudflare-worker/**"
       - ".github/workflows/deploy-elyra-ai.yml"

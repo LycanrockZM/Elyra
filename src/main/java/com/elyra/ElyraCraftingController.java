@@ -60,6 +60,20 @@ public final class ElyraCraftingController {
             ));
         }
 
+        if (count(elyra, Items.FURNACE) == 0 && count(elyra, Items.COBBLESTONE) >= 8
+                && count(elyra, Items.CRAFTING_TABLE) > 0) {
+            craft(level, elyra, 3, 3, List.of(
+                    IngredientSlot.item(0, Items.COBBLESTONE),
+                    IngredientSlot.item(1, Items.COBBLESTONE),
+                    IngredientSlot.item(2, Items.COBBLESTONE),
+                    IngredientSlot.item(3, Items.COBBLESTONE),
+                    IngredientSlot.item(5, Items.COBBLESTONE),
+                    IngredientSlot.item(6, Items.COBBLESTONE),
+                    IngredientSlot.item(7, Items.COBBLESTONE),
+                    IngredientSlot.item(8, Items.COBBLESTONE)
+            ));
+        }
+
         if (count(elyra, Items.WOODEN_HOE) == 0 && count(elyra, Items.CRAFTING_TABLE) > 0) {
             craft(level, elyra, 3, 3, List.of(
                     IngredientSlot.planks(0), IngredientSlot.planks(1),

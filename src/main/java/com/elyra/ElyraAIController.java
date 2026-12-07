@@ -61,12 +61,12 @@ public final class ElyraAIController {
             actionNote = "Te has detenido y has dejado de seguir al jugador.";
         }
 
-        if (containsAny(normalized, "ataca", "defiendete", "defiendete", "protegeme", "protege me")) {
-            combatEnabled = true;
-            actionNote += " Has activado la defensa automática contra monstruos cercanos.";
-        } else if (containsAny(normalized, "deja de atacar", "no ataques", "calma", "desactiva combate")) {
+        if (containsAny(normalized, "deja de atacar", "no ataques", "calma", "desactiva combate")) {
             combatEnabled = false;
             actionNote += " Has desactivado el combate automático.";
+        } else if (containsAny(normalized, "ataca", "defiendete", "protegeme", "protege me")) {
+            combatEnabled = true;
+            actionNote += " Has activado la defensa automática contra monstruos cercanos.";
         }
 
         String observation = """

@@ -217,6 +217,19 @@ public final class ElyraSmeltingController {
         return count;
     }
 
+    public static String currentTask(ElyraPlayer elyra) {
+        ServerLevel level = (ServerLevel) elyra.level();
+        FurnaceBlockEntity furnace = getCachedFurnace(level, elyra.blockPosition(), 20);
+        if (furnace != null) {
+            if (!furnace.getItem(2).isEmpty()) return "Recogiendo recursos fundidos.";
+            if (!furnace.getItem(0).isEmpty()) return "Fundiendo minerales en el horno.";
+        }
+        if (hasSmeltable(elyra) && countItem(elyra, Items.COAL) + countItem(elyra, Items.CHARCOAL) > 0) {
+            return "Preparando la fundición de minerales.";
+        }
+        return null;
+    }
+
     public static void reset() {
         cooldown = 0;
         searchCooldown = 0;

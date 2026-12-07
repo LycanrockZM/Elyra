@@ -1,0 +1,40 @@
+name: Build Elyra Mod
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Build mod
+        run: ./gradlew build
+
+      - name: Upload Elyra JAR
+        uses: actions/upload-artifact@v6
+        with:
+          name: Elyra-NeoForge-26.3
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30

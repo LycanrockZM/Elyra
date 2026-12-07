@@ -51,7 +51,11 @@ public final class ElyraSurvivalController {
             } else if (elyra.distanceToSqr(Vec3Center.of(resourceTarget)) <= 25.0
                     && elyra.mayInteract(level, resourceTarget)
                     && state.getDestroySpeed(level, resourceTarget) >= 0.0F) {
-                if (stoneTarget) equipItem(elyra, Items.WOODEN_PICKAXE);
+                if (stoneTarget) {
+                    equipItem(elyra, Items.WOODEN_PICKAXE);
+                } else if (countItem(elyra, Items.WOODEN_AXE) > 0) {
+                    equipItem(elyra, Items.WOODEN_AXE);
+                }
                 if (elyra.gameMode.destroyBlock(resourceTarget)) {
                     resourceTarget = null;
                     stoneTarget = false;

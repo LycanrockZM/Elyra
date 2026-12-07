@@ -88,8 +88,6 @@ public final class ElyraAIController {
         } else if (containsAny(normalized, "parate", "detente", "quieta", "espera", "deja de seguir", "stop")) {
             followTarget = null;
             autonomyPaused = true;
-            combatEnabled = true;
-            autonomyPaused = false;
             roamTarget = null;
             clearPath();
             actionNote = "Te has detenido y has pausado el movimiento autónomo.";
@@ -125,11 +123,8 @@ public final class ElyraAIController {
         );
 
         if (!THINKING.compareAndSet(false, true)) {
-            caller.sendSystemMessage(Component.literal("Elyra: ¡Te he oído! Dame un segundo."));
             return;
         }
-
-        caller.sendSystemMessage(Component.literal("Elyra: ¡Sí, te escucho!"));
         ElyraAIClient.think(observation).whenComplete((response, error) ->
                 server.execute(() -> {
                     THINKING.set(false);
@@ -156,7 +151,9 @@ public final class ElyraAIController {
         if (elyra == null) {
             ticksUntilNextThought = THINK_INTERVAL_TICKS;
             followTarget = null;
-            combatEnabled = false;
+            combatEnabled = true;
+            autonomyPaused = false;
+            roamTarget = null;
             clearPath();
             return;
         }
@@ -188,9 +185,11 @@ public final class ElyraAIController {
                         server.getPlayerList().broadcastSystemMessage(
                                 Component.literal("[Elyra] No he podido pensar ahora mismo: "
                                         + errorMessage(error)), false);
-                    } else if (response != null && !response.isBlank()) {
+                    } else if (response != null && !response.isBlank()
+                            && !response.trim().equalsIgnoreCase("[silencio]")) {
+                        remember("Elyra: " + response.trim());
                         server.getPlayerList().broadcastSystemMessage(
-                                Component.literal("[Elyra] " + response.trim()), false);
+                                Component.literal("Elyra: " + response.trim()), false);
                     }
                 })
         );
@@ -534,10 +533,10 @@ public final class ElyraAIController {
                 - %s
                 - %s
 
-                Decide qué te gustaría hacer a continuación y responde con una frase
-                breve dirigida a los jugadores. Ten en cuenta los seres que detectas
-                alrededor. Si no hay nada urgente, puedes comentar lo que observas
-                o preguntar a los jugadores qué hacer.
+                Esta llamada es una observación periódica, no una orden de hablar.
+                Comenta solo si ocurre algo relevante, peligroso o interesante.
+                Si no tienes nada natural que aportar, responde exactamente [silencio].
+                No anuncies acciones que el controlador no haya ejecutado.
                 """.formatted(
                 level.dimension().toString(),
                 elyra.blockPosition().getX(),

@@ -271,7 +271,7 @@ public final class ElyraAIController {
         LivingEntity movementTarget = null;
         double stoppingDistance = FOLLOW_DISTANCE;
 
-        if (combatEnabled) {
+        if (combatEnabled && !autonomyPaused) {
             Monster enemy = findNearestMonster(elyra, 10.0);
             if (enemy != null) {
                 movementTarget = enemy;
@@ -471,7 +471,7 @@ public final class ElyraAIController {
     }
 
     private static void updateCombat(ElyraPlayer elyra) {
-        if (!combatEnabled || combatCooldown-- > 0) {
+        if (!combatEnabled || autonomyPaused || combatCooldown-- > 0) {
             return;
         }
 

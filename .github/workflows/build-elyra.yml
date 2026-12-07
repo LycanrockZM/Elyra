@@ -6,6 +6,11 @@ on:
       - main
       - master
       - feature/elyra-autonomy
+      - feature/elyra-survival-systems
+  pull_request:
+    branches:
+      - main
+      - master
   workflow_dispatch:
 
 permissions:
@@ -29,8 +34,8 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
-      - name: Build mod
-        run: ./gradlew build
+      - name: Compile and test mod
+        run: ./gradlew clean build
 
       - name: Upload Elyra JAR
         uses: actions/upload-artifact@v6

@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -28,7 +29,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 public final class ElyraAIController {
 
-    private static final int THINK_INTERVAL_TICKS = 20 * 60 * 5;
+    private static final int THINK_INTERVAL_TICKS = 20 * 60 * 3;
     private static final double FOLLOW_DISTANCE = 2.4;
     private static final double MOVE_SPEED = 0.12;
     private static final double ATTACK_RANGE_SQR = 3.4 * 3.4;
@@ -39,7 +40,12 @@ public final class ElyraAIController {
     private static int combatCooldown;
     private static int pathRefresh;
     private static UUID followTarget;
-    private static boolean combatEnabled;
+    private static boolean combatEnabled = true;
+    private static boolean autonomyPaused;
+    private static BlockPos roamTarget;
+    private static int roamDecisionTicks;
+    private static final Random RANDOM = new Random();
+    private static final List<String> recentConversation = new ArrayList<>();
     private static List<BlockPos> currentPath = new ArrayList<>();
     private static BlockPos lastPathGoal;
     private static final AtomicBoolean THINKING = new AtomicBoolean(false);
@@ -53,31 +59,40 @@ public final class ElyraAIController {
         }
 
         String rawText = event.getRawText();
-        if (!isCallingElyra(rawText)) {
-            return;
-        }
-
+        boolean namedCall = isCallingElyra(rawText);
         MinecraftServer server = ((ServerLevel) caller.level()).getServer();
+        ElyraPlayer nearbyElyra = findElyra(server);
+        boolean nearbyPlayer = nearbyElyra != null && caller.level() == nearbyElyra.level()
+                && caller.distanceToSqr(nearbyElyra) <= 24.0 * 24.0;
+        if (!namedCall && !nearbyPlayer) return;
         ElyraPlayer elyra = findElyra(server);
         if (elyra == null) {
             return;
         }
 
-        event.setCanceled(true);
+        if (namedCall) event.setCanceled(true);
 
-        String request = rawText.replaceFirst("(?iu)^\\s*elyra\\b[\\s,:;.!¿?¡-]*", "").trim();
+        String request = namedCall
+                ? rawText.replaceFirst("(?iu)^\\s*elyra\\b[\\s,:;.!¿?¡-]*", "").trim()
+                : rawText.trim();
+        remember(caller.getName().getString() + ": " + request);
         String normalized = normalize(request);
         String actionNote = "No has ejecutado ninguna acción física.";
 
         if (containsAny(normalized, "sigueme", "ven conmigo", "ven aqui", "acercate", "acercate a mi")
                 || normalized.matches("(?s).*\\bven\\b.*")) {
             followTarget = caller.getUUID();
+            autonomyPaused = false;
             clearPath();
             actionNote = "Has empezado a seguir a " + caller.getName().getString() + ".";
         } else if (containsAny(normalized, "parate", "detente", "quieta", "espera", "deja de seguir", "stop")) {
             followTarget = null;
+            autonomyPaused = true;
+            combatEnabled = true;
+            autonomyPaused = false;
+            roamTarget = null;
             clearPath();
-            actionNote = "Te has detenido y has dejado de seguir al jugador.";
+            actionNote = "Te has detenido y has pausado el movimiento autónomo.";
         }
 
         if (containsAny(normalized, "deja de atacar", "no ataques", "calma", "desactiva combate")) {
@@ -85,11 +100,15 @@ public final class ElyraAIController {
             actionNote += " Has desactivado el combate automático.";
         } else if (containsAny(normalized, "ataca", "defiend", "defensa", "protege", "proteger", "ayudame", "ayudame", "combate")) {
             combatEnabled = true;
+            autonomyPaused = false;
             actionNote += " Has activado la defensa automática contra monstruos cercanos.";
         }
 
         String observation = """
-                Un jugador te ha llamado por tu nombre.
+                Un jugador está hablando contigo.
+                Tipo de llamada: %s
+                Conversación reciente:
+                %s
                 Jugador: %s
                 Mensaje: %s
                 Acción aplicada por el mod: %s
@@ -97,6 +116,8 @@ public final class ElyraAIController {
                 Responde en español, de forma natural, breve y con personalidad.
                 No digas que has hecho algo distinto de la acción indicada.
                 """.formatted(
+                namedCall ? "Ha dicho tu nombre" : "Está cerca y no necesita decir tu nombre",
+                conversationContext(),
                 caller.getName().getString(),
                 request.isBlank() ? "Te ha saludado." : request,
                 actionNote,
@@ -118,7 +139,9 @@ public final class ElyraAIController {
                     if (error != null) {
                         caller.sendSystemMessage(Component.literal(
                                 "Elyra: Ahora mismo no puedo responder: " + errorMessage(error)));
-                    } else if (response != null && !response.isBlank()) {
+                    } else if (response != null && !response.isBlank()
+                            && !response.trim().equalsIgnoreCase("[silencio]")) {
+                        remember("Elyra: " + response.trim());
                         server.getPlayerList().broadcastSystemMessage(
                                 Component.literal("Elyra: " + response.trim()), false);
                     }
@@ -178,7 +201,7 @@ public final class ElyraAIController {
         double stoppingDistance = FOLLOW_DISTANCE;
 
         if (combatEnabled) {
-            Monster enemy = findNearestMonster(elyra, 12.0);
+            Monster enemy = findNearestMonster(elyra, 10.0);
             if (enemy != null) {
                 movementTarget = enemy;
                 stoppingDistance = 2.2;
@@ -195,22 +218,38 @@ public final class ElyraAIController {
             }
         }
 
-        if (movementTarget == null) {
-            return;
+        if (autonomyPaused && movementTarget == null) return;
+
+        BlockPos goal;
+        if (movementTarget != null) {
+            goal = BlockPos.containing(movementTarget.getX(), movementTarget.getY(), movementTarget.getZ());
+            roamTarget = null;
+        } else {
+            if (roamTarget == null || --roamDecisionTicks <= 0
+                    || elyra.blockPosition().distManhattan(roamTarget) <= 1) {
+                roamTarget = chooseRoamTarget((ServerLevel) elyra.level(), elyra.blockPosition());
+                roamDecisionTicks = 80 + RANDOM.nextInt(121);
+                clearPath();
+            }
+            if (roamTarget == null) return;
+            goal = roamTarget;
+            stoppingDistance = 1.0;
         }
 
-        double dx = movementTarget.getX() - elyra.getX();
-        double dz = movementTarget.getZ() - elyra.getZ();
+        double dx = goal.getX() + 0.5 - elyra.getX();
+        double dz = goal.getZ() + 0.5 - elyra.getZ();
         double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
 
-        if (horizontalDistance <= stoppingDistance) {
+        if (movementTarget != null && horizontalDistance <= stoppingDistance) {
             faceEntity(elyra, movementTarget);
             clearPath();
             return;
         }
-
-        BlockPos goal = BlockPos.containing(
-                movementTarget.getX(), movementTarget.getY(), movementTarget.getZ());
+        if (movementTarget == null && horizontalDistance <= stoppingDistance) {
+            roamTarget = null;
+            clearPath();
+            return;
+        }
 
         if (--pathRefresh <= 0 || currentPath.isEmpty()
                 || lastPathGoal == null || lastPathGoal.distManhattan(goal) > 2) {
@@ -225,24 +264,16 @@ public final class ElyraAIController {
             double wx = waypoint.getX() + 0.5 - elyra.getX();
             double wz = waypoint.getZ() + 0.5 - elyra.getZ();
             if (Math.sqrt(wx * wx + wz * wz) < 0.35
-                    && Math.abs(waypoint.getY() - elyra.getY()) < 1.1) {
-                currentPath.remove(0);
-            } else {
-                break;
-            }
+                    && Math.abs(waypoint.getY() - elyra.getY()) < 1.1) currentPath.remove(0);
+            else break;
         }
-
-        if (currentPath.isEmpty()) {
-            return;
-        }
+        if (currentPath.isEmpty()) return;
 
         BlockPos waypoint = currentPath.get(0);
         double moveX = waypoint.getX() + 0.5 - elyra.getX();
         double moveZ = waypoint.getZ() + 0.5 - elyra.getZ();
         double distance = Math.sqrt(moveX * moveX + moveZ * moveZ);
-        if (distance < 0.001) {
-            return;
-        }
+        if (distance < 0.001) return;
 
         float yaw = (float) (Math.atan2(-moveX, moveZ) * (180.0 / Math.PI));
         elyra.setYRot(yaw);
@@ -257,6 +288,17 @@ public final class ElyraAIController {
 
         double step = Math.min(MOVE_SPEED, distance);
         elyra.move(MoverType.SELF, new Vec3(moveX / distance * step, 0.0, moveZ / distance * step));
+    }
+
+    private static BlockPos chooseRoamTarget(ServerLevel level, BlockPos origin) {
+        for (int attempt = 0; attempt < 30; attempt++) {
+            int x = origin.getX() + RANDOM.nextInt(17) - 8;
+            int z = origin.getZ() + RANDOM.nextInt(17) - 8;
+            int y = origin.getY() + RANDOM.nextInt(7) - 3;
+            BlockPos candidate = new BlockPos(x, y, z);
+            if (isWalkable(level, candidate) && candidate.distManhattan(origin) >= 4) return candidate;
+        }
+        return null;
     }
 
     private static List<BlockPos> findPath(ServerLevel level, BlockPos start, BlockPos goal) {
@@ -398,6 +440,18 @@ public final class ElyraAIController {
 
     private record PathNode(BlockPos position, double score) {}
 
+    private static void remember(String line) {
+        if (line == null || line.isBlank()) return;
+        recentConversation.add(line.trim());
+        while (recentConversation.size() > 8) recentConversation.remove(0);
+    }
+
+    private static String conversationContext() {
+        return recentConversation.isEmpty()
+                ? "Todavía no hay conversación previa."
+                : String.join("\\n", recentConversation);
+    }
+
     private static boolean isCallingElyra(String message) {
         return message != null && message.matches("(?isu).*\\belyra\\b.*");
     }
@@ -476,6 +530,7 @@ public final class ElyraAIController {
                 - Hambre: %d de 20
                 - Seguimiento activo: %s
                 - Defensa automática: %s
+                - Conversación reciente: %s
                 - %s
                 - %s
 
@@ -492,6 +547,7 @@ public final class ElyraAIController {
                 elyra.getFoodData().getFoodLevel(),
                 followTarget != null,
                 combatEnabled,
+                conversationContext(),
                 nearbyPlayers,
                 nearbyCreatures
         );

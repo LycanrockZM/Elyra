@@ -156,7 +156,7 @@ public final class ElyraSurvivalController {
 
     public static String currentTask(ElyraPlayer elyra) {
         if (elyra.getFoodData().getFoodLevel() <= 14) return "Buscando comida o intentando alimentarse.";
-        if (ElyraShelterController.status().startsWith("Construyendo")) return ElyraShelterController.status();
+        if (!ElyraShelterController.status().equals("Sin refugio construido.")\n                && !ElyraShelterController.status().equals("Refugio construido.")) return ElyraShelterController.status();
         if (resourceTarget != null) {
             String activity = oreTarget ? "Minando minerales: "
                     : stoneTarget ? "Minando piedra para conseguir adoquín: "

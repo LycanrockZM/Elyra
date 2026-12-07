@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 public final class ElyraAIController {
@@ -98,6 +99,24 @@ public final class ElyraAIController {
             nearbyPlayers = "Jugadores cercanos: " + nearbyPlayers;
         }
 
+        String nearbyCreatures = level.getEntitiesOfClass(
+                        LivingEntity.class,
+                        elyra.getBoundingBox().inflate(12),
+                        entity -> entity != elyra && entity.isAlive()
+                ).stream()
+                .limit(10)
+                .map(entity -> "%s (a %.1f bloques)".formatted(
+                        entity.getName().getString(),
+                        Math.sqrt(elyra.distanceToSqr(entity))
+                ))
+                .collect(Collectors.joining(", "));
+
+        if (nearbyCreatures.isBlank()) {
+            nearbyCreatures = "No detecto criaturas vivas cerca.";
+        } else {
+            nearbyCreatures = "Criaturas y seres cercanos: " + nearbyCreatures;
+        }
+
         return """
                 Eres Elyra, una jugadora autónoma dentro de Minecraft.
                 Piensa como una jugadora y habla de forma natural en español.
@@ -109,10 +128,12 @@ public final class ElyraAIController {
                 - Salud: %.1f de 20
                 - Hambre: %d de 20
                 - %s
+                - %s
 
                 Decide qué te gustaría hacer a continuación y responde con una frase
-                breve dirigida a los jugadores. Si no hay nada urgente, puedes
-                comentar lo que observas o preguntar a los jugadores qué hacer.
+                breve dirigida a los jugadores. Ten en cuenta los seres que detectas
+                alrededor. Si no hay nada urgente, puedes comentar lo que observas
+                o preguntar a los jugadores qué hacer.
                 """.formatted(
                 level.dimension().toString(),
                 elyra.blockPosition().getX(),
@@ -120,7 +141,8 @@ public final class ElyraAIController {
                 elyra.blockPosition().getZ(),
                 elyra.getHealth(),
                 elyra.getFoodData().getFoodLevel(),
-                nearbyPlayers
+                nearbyPlayers,
+                nearbyCreatures
         );
     }
 }

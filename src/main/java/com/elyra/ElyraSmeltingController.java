@@ -39,11 +39,16 @@ public final class ElyraSmeltingController {
             if (furnace != null) cacheFurnace(level, furnace.getBlockPos());
         }
 
+        if (furnace != null && !elyra.mayInteract(level, furnace.getBlockPos())) {
+            furnace = null;
+        }
+
         if (furnace == null) {
             if (!hasSmeltable(elyra)
                     || countItem(elyra, Items.COAL) + countItem(elyra, Items.CHARCOAL) == 0) return;
             BlockPos placeAt = findFurnaceSite(level, elyra.blockPosition());
-            if (placeAt == null || !takeOne(elyra, Items.FURNACE)) return;
+            if (placeAt == null || !elyra.mayInteract(level, placeAt)
+                    || !takeOne(elyra, Items.FURNACE)) return;
             level.setBlock(placeAt, Blocks.FURNACE.defaultBlockState(), 3);
             if (!(level.getBlockEntity(placeAt) instanceof FurnaceBlockEntity placed)) return;
             furnace = placed;
@@ -77,19 +82,22 @@ public final class ElyraSmeltingController {
     public static boolean hasNearbyFurnace(ElyraPlayer elyra) {
         ServerLevel level = (ServerLevel) elyra.level();
         FurnaceBlockEntity cached = getCachedFurnace(level, elyra.blockPosition(), 20);
-        if (cached != null) return true;
+        if (cached != null && elyra.mayInteract(level, cached.getBlockPos())) return true;
         if (searchCooldown > 0) return false;
 
         FurnaceBlockEntity found = findFurnace(level, elyra.blockPosition(), 20);
         searchCooldown = 5;
-        if (found != null) cacheFurnace(level, found.getBlockPos());
-        return found != null;
+        if (found != null && elyra.mayInteract(level, found.getBlockPos())) {
+            cacheFurnace(level, found.getBlockPos());
+            return true;
+        }
+        return false;
     }
 
     public static BlockPos getNavigationTarget(ElyraPlayer elyra) {
         ServerLevel level = (ServerLevel) elyra.level();
         FurnaceBlockEntity furnace = getCachedFurnace(level, elyra.blockPosition(), 20);
-        if (furnace == null) return null;
+        if (furnace == null || !elyra.mayInteract(level, furnace.getBlockPos())) return null;
 
         boolean hasWork = !furnace.getItem(0).isEmpty() || !furnace.getItem(2).isEmpty();
         if (!hasWork) return null;

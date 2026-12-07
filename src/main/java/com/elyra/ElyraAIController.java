@@ -433,7 +433,7 @@ public final class ElyraAIController {
             int z = origin.getZ() + RANDOM.nextInt(17) - 8;
             int y = origin.getY() + RANDOM.nextInt(7) - 3;
             BlockPos candidate = new BlockPos(x, y, z);
-            if (isWalkable(level, candidate) && candidate.distManhattan(origin) >= 4) return candidate;
+            if (ElyraSurvivalController.isWalkable(level, candidate) && candidate.distManhattan(origin) >= 4) return candidate;
         }
         return null;
     }
@@ -470,7 +470,7 @@ public final class ElyraAIController {
 
                 for (int dy : new int[]{0, 1, -1}) {
                     BlockPos next = new BlockPos(x, currentPos.getY() + dy, z);
-                    if (closed.contains(next) || !isWalkable(level, next)) {
+                    if (closed.contains(next) || !ElyraSurvivalController.isWalkable(level, next)) {
                         continue;
                     }
 
@@ -492,101 +492,6 @@ public final class ElyraAIController {
     private static final int[][] HORIZONTAL_DIRECTIONS = {
             {1, 0}, {-1, 0}, {0, 1}, {0, -1}
     };
-
-    private static boolean isWalkable(ServerLevel level, BlockPos feet) {
-        BlockPos head = feet.above();
-        BlockPos floor = feet.below();
-
-        if (!level.hasChunkAt(feet) || !level.hasChunkAt(head) || !level.hasChunkAt(floor)) {
-            return false;
-        }
-
-        return level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
-                && level.getBlockState(head).getCollisionShape(level, head).isEmpty()
-                && !level.getBlockState(floor).getCollisionShape(level, floor).isEmpty();
-    }
-
-    private static double heuristic(BlockPos from, BlockPos to) {
-        return Math.abs(from.getX() - to.getX())
-                + Math.abs(from.getZ() - to.getZ())
-                + Math.abs(from.getY() - to.getY()) * 1.5;
-    }
-
-    private static List<BlockPos> reconstructPath(
-            Map<BlockPos, BlockPos> parents, BlockPos start, BlockPos end) {
-        List<BlockPos> path = new ArrayList<>();
-        BlockPos cursor = end;
-        while (!cursor.equals(start)) {
-            path.add(0, cursor);
-            cursor = parents.get(cursor);
-            if (cursor == null) {
-                return new ArrayList<>();
-            }
-        }
-        return path;
-    }
-
-    private static void updateCombat(ElyraPlayer elyra) {
-        if (!combatEnabled || autonomyPaused || combatCooldown-- > 0) {
-            return;
-        }
-
-        combatCooldown = 10;
-        LivingEntity target = findNearestMonster(elyra, 4.0);
-        if (target == null && ElyraSurvivalController.shouldHuntForFood(elyra)) {
-            target = findNearestFoodAnimal(elyra, 4.0);
-        }
-        if (target == null) return;
-
-        ElyraSurvivalController.equipBestArmor(elyra);
-        ElyraSurvivalController.equipBestWeapon(elyra);
-        faceEntity(elyra, target);
-        if (elyra.getAttackStrengthScale(0.5F) >= 1.0F) {
-            elyra.attack(target);
-        }
-    }
-
-    private static LivingEntity findNearestFoodAnimal(ElyraPlayer elyra, double radius) {
-        ServerLevel level = (ServerLevel) elyra.level();
-        double radiusSqr = radius * radius;
-        return level.getEntitiesOfClass(
-                        LivingEntity.class,
-                        elyra.getBoundingBox().inflate(radius),
-                        entity -> entity.isAlive()
-                                && (entity instanceof Cow || entity instanceof Pig
-                                || entity instanceof Sheep || entity instanceof Chicken
-                                || entity instanceof Rabbit)
-                ).stream()
-                .filter(animal -> elyra.distanceToSqr(animal) <= radiusSqr)
-                .min(Comparator.comparingDouble(animal -> elyra.distanceToSqr(animal)))
-                .orElse(null);
-    }
-
-    private static Monster findNearestMonster(ElyraPlayer elyra, double radius) {
-        ServerLevel level = (ServerLevel) elyra.level();
-        double radiusSqr = radius * radius;
-        return level.getEntitiesOfClass(
-                        Monster.class,
-                        elyra.getBoundingBox().inflate(radius),
-                        Monster::isAlive
-                ).stream()
-                .filter(monster -> elyra.distanceToSqr(monster) <= radiusSqr)
-                .min(Comparator.comparingDouble(monster -> elyra.distanceToSqr(monster)))
-                .orElse(null);
-    }
-
-    private static void faceEntity(ElyraPlayer elyra, LivingEntity target) {
-        double dx = target.getX() - elyra.getX();
-        double dy = target.getEyeY() - elyra.getEyeY();
-        double dz = target.getZ() - elyra.getZ();
-        double horizontal = Math.sqrt(dx * dx + dz * dz);
-        float yaw = (float) (Math.atan2(-dx, dz) * (180.0 / Math.PI));
-        float pitch = (float) (-Math.atan2(dy, horizontal) * (180.0 / Math.PI));
-        elyra.setYRot(yaw);
-        elyra.setYHeadRot(yaw);
-        elyra.setYBodyRot(yaw);
-        elyra.setXRot(pitch);
-    }
 
     private static void clearPath() {
         currentPath.clear();

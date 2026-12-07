@@ -25,11 +25,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.animal.Cow;
-import net.minecraft.world.entity.animal.Pig;
-import net.minecraft.world.entity.animal.Sheep;
-import net.minecraft.world.entity.animal.Chicken;
-import net.minecraft.world.entity.animal.Rabbit;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.pig.Pig;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.chicken.Chicken;
+import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.ClipContext;
@@ -657,7 +657,7 @@ public final class ElyraAIController {
             lookedAtBlock = "No estás mirando directamente a ningún bloque cercano.";
         }
 
-        long timeOfDay = Math.floorMod(level.getDayTime(), 24000L);
+        long timeOfDay = Math.floorMod(level.getDefaultClockTime(), 24000L);
         String timeLabel = timeOfDay < 12000 ? "Día" : "Noche";
         String weatherLabel = level.isThundering() ? "Tormenta eléctrica"
                 : level.isRaining() ? "Lluvia" : "Tiempo despejado";

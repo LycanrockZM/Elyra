@@ -1,0 +1,127 @@
+package com.elyra;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
+
+public final class ElyraAIClient {
+
+    private static final Path CONFIG_FILE =
+            Path.of("config", "elyra.properties");
+
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(15))
+            .build();
+
+    private ElyraAIClient() {}
+
+    public static CompletableFuture<String> think(String observation) {
+        return CompletableFuture.supplyAsync(() -> {
+            Properties config = loadConfig();
+
+            if (!Boolean.parseBoolean(config.getProperty("ai.enabled", "true"))) {
+                throw new IllegalStateException(
+                        "La IA de Elyra está desactivada en config/elyra.properties."
+                );
+            }
+
+            String endpoint = config.getProperty("ai.url", "").trim();
+            String secret = config.getProperty("ai.secret", "").trim();
+
+            if (endpoint.isEmpty() || secret.isEmpty()
+                    || secret.equals("REEMPLAZA_ESTO_POR_TU_SECRETO")) {
+                throw new IllegalStateException(
+                        "Faltan ai.url o ai.secret en config/elyra.properties."
+                );
+            }
+
+            String body = "{\"observation\":\"" + escapeJson(observation) + "\"}";
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(endpoint))
+                    .timeout(Duration.ofSeconds(45))
+                    .header("Authorization", "Bearer " + secret)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(
+                            body, StandardCharsets.UTF_8))
+                    .build();
+
+            try {
+                HttpResponse<String> response = HTTP.send(
+                        request,
+                        HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)
+                );
+
+                if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                    throw new IllegalStateException(
+                            "Cloudflare respondió HTTP " + response.statusCode()
+                                    + ": " + response.body()
+                    );
+                }
+
+                return response.body();
+            } catch (IOException e) {
+                throw new IllegalStateException(
+                        "No se pudo conectar con Elyra AI: " + e.getMessage(), e
+                );
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(
+                        "La petición a Elyra AI fue interrumpida.", e
+                );
+            }
+        });
+    }
+
+    private static Properties loadConfig() {
+        if (!Files.isRegularFile(CONFIG_FILE)) {
+            throw new IllegalStateException(
+                    "No existe config/elyra.properties. Crea ese archivo en la carpeta config del servidor."
+            );
+        }
+
+        Properties properties = new Properties();
+
+        try (var reader = Files.newBufferedReader(CONFIG_FILE, StandardCharsets.UTF_8)) {
+            properties.load(reader);
+            return properties;
+        } catch (IOException e) {
+            throw new IllegalStateException(
+                    "No se pudo leer config/elyra.properties: " + e.getMessage(), e
+            );
+        }
+    }
+
+    private static String escapeJson(String value) {
+        StringBuilder escaped = new StringBuilder();
+
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+
+            switch (c) {
+                case '"' -> escaped.append("\\\"");
+                case '\\' -> escaped.append("\\\\");
+                case '\n' -> escaped.append("\\n");
+                case '\r' -> escaped.append("\\r");
+                case '\t' -> escaped.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        escaped.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        escaped.append(c);
+                    }
+                }
+            }
+        }
+
+        return escaped.toString();
+    }
+}

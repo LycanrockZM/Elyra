@@ -160,5 +160,7 @@ public final class ElyraFarmingController {
         return -1;
     }
 
+    public static void reset() { cooldown = 0; }
+
     private record CropSeed(Item item) {}
 }

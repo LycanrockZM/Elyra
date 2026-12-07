@@ -446,6 +446,9 @@ public final class ElyraSurvivalController {
         oreTarget = false;
         resourceSearchCooldown = 0;
         ElyraShelterController.reset();
+        ElyraCraftingController.reset();
+        ElyraFarmingController.reset();
+        ElyraSmeltingController.reset();
     }
 
     private static int countTaggedItems(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag) {

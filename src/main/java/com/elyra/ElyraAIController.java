@@ -42,7 +42,8 @@ public final class ElyraAIController {
             return;
         }
 
-        ElyraPlayer elyra = findElyra(caller.getServer());
+        MinecraftServer server = ((ServerLevel) caller.level()).getServer();
+        ElyraPlayer elyra = findElyra(server);
         if (elyra == null) {
             return;
         }
@@ -91,7 +92,7 @@ public final class ElyraAIController {
 
         caller.sendSystemMessage(Component.literal("Elyra: ¡Sí, te escucho!"));
         ElyraAIClient.think(observation).whenComplete((response, error) ->
-                caller.getServer().execute(() -> {
+                server.execute(() -> {
                     THINKING.set(false);
                     if (caller.isRemoved()) {
                         return;
@@ -100,7 +101,7 @@ public final class ElyraAIController {
                         caller.sendSystemMessage(Component.literal(
                                 "Elyra: Ahora mismo no puedo responder: " + errorMessage(error)));
                     } else if (response != null && !response.isBlank()) {
-                        caller.getServer().getPlayerList().broadcastSystemMessage(
+                        server.getPlayerList().broadcastSystemMessage(
                                 Component.literal("Elyra: " + response.trim()), false);
                     }
                 })

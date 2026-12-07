@@ -40,6 +40,7 @@ public final class ElyraSmeltingController {
         }
 
         if (furnace != null && !elyra.mayInteract(level, furnace.getBlockPos())) {
+            clearCachedFurnace();
             furnace = null;
         }
 
@@ -82,7 +83,10 @@ public final class ElyraSmeltingController {
     public static boolean hasNearbyFurnace(ElyraPlayer elyra) {
         ServerLevel level = (ServerLevel) elyra.level();
         FurnaceBlockEntity cached = getCachedFurnace(level, elyra.blockPosition(), 20);
-        if (cached != null && elyra.mayInteract(level, cached.getBlockPos())) return true;
+        if (cached != null) {
+            if (elyra.mayInteract(level, cached.getBlockPos())) return true;
+            clearCachedFurnace();
+        }
         if (searchCooldown > 0) return false;
 
         FurnaceBlockEntity found = findFurnace(level, elyra.blockPosition(), 20);
@@ -97,7 +101,11 @@ public final class ElyraSmeltingController {
     public static BlockPos getNavigationTarget(ElyraPlayer elyra) {
         ServerLevel level = (ServerLevel) elyra.level();
         FurnaceBlockEntity furnace = getCachedFurnace(level, elyra.blockPosition(), 20);
-        if (furnace == null || !elyra.mayInteract(level, furnace.getBlockPos())) return null;
+        if (furnace == null) return null;
+        if (!elyra.mayInteract(level, furnace.getBlockPos())) {
+            clearCachedFurnace();
+            return null;
+        }
 
         boolean hasWork = !furnace.getItem(0).isEmpty() || !furnace.getItem(2).isEmpty();
         if (!hasWork) return null;
@@ -111,15 +119,18 @@ public final class ElyraSmeltingController {
         if (!level.dimension().toString().equals(cachedDimension)
                 || origin.distSqr(cachedFurnace) > (double) radius * radius
                 || !level.hasChunkAt(cachedFurnace)) {
-            cachedFurnace = null;
-            cachedDimension = null;
+            clearCachedFurnace();
             return null;
         }
 
         if (level.getBlockEntity(cachedFurnace) instanceof FurnaceBlockEntity furnace) return furnace;
+        clearCachedFurnace();
+        return null;
+    }
+
+    private static void clearCachedFurnace() {
         cachedFurnace = null;
         cachedDimension = null;
-        return null;
     }
 
     private static void cacheFurnace(ServerLevel level, BlockPos pos) {
@@ -209,7 +220,6 @@ public final class ElyraSmeltingController {
     public static void reset() {
         cooldown = 0;
         searchCooldown = 0;
-        cachedFurnace = null;
-        cachedDimension = null;
+        clearCachedFurnace();
     }
 }

@@ -42,8 +42,8 @@ public final class ElyraFarmingController {
                     var state = level.getBlockState(pos);
                     return state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
                 })
-                .min(Comparator.comparingDouble(pos -> origin.distSqr(pos)))
                 .map(BlockPos::immutable)
+                .min(Comparator.comparingDouble(pos -> origin.distSqr(pos)))
                 .orElse(null);
 
         if (ripeCrop == null) {
@@ -72,8 +72,8 @@ public final class ElyraFarmingController {
                         || level.getBlockState(pos).is(Blocks.GRASS_BLOCK))
                 .filter(pos -> level.getBlockState(pos.above()).isAir())
                 .filter(pos -> hasWaterNearby(level, pos))
-                .min(Comparator.comparingDouble(pos -> origin.distSqr(pos)))
                 .map(BlockPos::immutable)
+                .min(Comparator.comparingDouble(pos -> origin.distSqr(pos)))
                 .orElse(null);
         if (soil == null || !elyra.mayInteract(level, soil)) return;
 
@@ -116,8 +116,8 @@ public final class ElyraFarmingController {
                 .filter(pos -> level.hasChunkAt(pos))
                 .filter(pos -> level.getBlockState(pos).is(Blocks.FARMLAND))
                 .filter(pos -> level.getBlockState(pos.above()).isAir())
-                .min(Comparator.comparingDouble(pos -> origin.distSqr(pos)))
                 .map(BlockPos::immutable)
+                .min(Comparator.comparingDouble(pos -> origin.distSqr(pos)))
                 .orElse(null);
 
         if (farmland != null) plantAt(level, elyra, farmland, farmland.above());

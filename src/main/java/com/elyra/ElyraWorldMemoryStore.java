@@ -21,6 +21,11 @@ public final class ElyraWorldMemoryStore {
 
     private static final JsonArray visitedAreas = new JsonArray();
     private static final JsonArray milestones = new JsonArray();
+    private static String homeDimension;
+    private static int homeX;
+    private static int homeY;
+    private static int homeZ;
+    private static boolean hasHome;
     private static boolean loaded;
 
     private ElyraWorldMemoryStore() {}
@@ -45,6 +50,28 @@ public final class ElyraWorldMemoryStore {
         save();
     }
 
+    public static synchronized void setHome(String dimension, int x, int y, int z) {
+        loadIfNeeded();
+        homeDimension = dimension;
+        homeX = x;
+        homeY = y;
+        homeZ = z;
+        hasHome = true;
+        save();
+    }
+
+    public static synchronized boolean hasHome() {
+        loadIfNeeded();
+        return hasHome;
+    }
+
+    public static synchronized String homeSummary() {
+        loadIfNeeded();
+        return hasHome
+                ? homeDimension + " en X=" + homeX + ", Y=" + homeY + ", Z=" + homeZ
+                : "Todavía no hay una base registrada.";
+    }
+
     public static synchronized String summary() {
         loadIfNeeded();
         StringBuilder result = new StringBuilder();
@@ -56,6 +83,10 @@ public final class ElyraWorldMemoryStore {
                 if (i > visitStart) result.append("; ");
                 result.append(visitedAreas.get(i).getAsString());
             }
+        }
+
+        if (hasHome) {
+            result.append(" Base registrada: ").append(homeSummary()).append(".");
         }
 
         int milestoneStart = Math.max(0, milestones.size() - 6);
@@ -81,6 +112,16 @@ public final class ElyraWorldMemoryStore {
             JsonObject root = parsed.getAsJsonObject();
             copyStrings(root.getAsJsonArray("visitedAreas"), visitedAreas);
             copyStrings(root.getAsJsonArray("milestones"), milestones);
+            if (root.has("home") && root.get("home").isJsonObject()) {
+                JsonObject home = root.getAsJsonObject("home");
+                if (home.has("dimension") && home.has("x") && home.has("y") && home.has("z")) {
+                    homeDimension = home.get("dimension").getAsString();
+                    homeX = home.get("x").getAsInt();
+                    homeY = home.get("y").getAsInt();
+                    homeZ = home.get("z").getAsInt();
+                    hasHome = true;
+                }
+            }
             trim(visitedAreas, MAX_VISITED_AREAS);
             trim(milestones, MAX_MILESTONES);
         } catch (Exception exception) {
@@ -115,6 +156,14 @@ public final class ElyraWorldMemoryStore {
             JsonObject root = new JsonObject();
             root.add("visitedAreas", visitedAreas);
             root.add("milestones", milestones);
+            if (hasHome) {
+                JsonObject home = new JsonObject();
+                home.addProperty("dimension", homeDimension);
+                home.addProperty("x", homeX);
+                home.addProperty("y", homeY);
+                home.addProperty("z", homeZ);
+                root.add("home", home);
+            }
             Files.writeString(FILE, root.toString(), StandardCharsets.UTF_8);
         } catch (IOException exception) {
             System.err.println("[Elyra] No se pudo guardar su memoria del mundo: "

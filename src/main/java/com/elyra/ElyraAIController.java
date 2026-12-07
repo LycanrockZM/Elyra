@@ -2,6 +2,8 @@ package com.elyra;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,6 +26,8 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
 import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -49,6 +53,8 @@ public final class ElyraAIController {
     private static List<BlockPos> currentPath = new ArrayList<>();
     private static BlockPos lastPathGoal;
     private static final AtomicBoolean THINKING = new AtomicBoolean(false);
+    private static final Deque<ChatRequest> CHAT_QUEUE = new ArrayDeque<>();
+    private static boolean chatProcessing;
 
     private ElyraAIController() {}
 
@@ -135,27 +141,46 @@ public final class ElyraAIController {
                 observe(elyra)
         );
 
-        if (!THINKING.compareAndSet(false, true)) {
+        CHAT_QUEUE.addLast(new ChatRequest(caller.getUUID(), observation));
+        processChatQueue(server);
+    }
+
+    private static void processChatQueue(MinecraftServer server) {
+        if (chatProcessing || CHAT_QUEUE.isEmpty() || !THINKING.compareAndSet(false, true)) {
             return;
         }
-        ElyraAIClient.think(observation).whenComplete((response, error) ->
+
+        ChatRequest next = CHAT_QUEUE.peekFirst();
+        if (next == null) {
+            THINKING.set(false);
+            return;
+        }
+
+        chatProcessing = true;
+        ElyraAIClient.think(next.observation()).whenComplete((response, error) ->
                 server.execute(() -> {
+                    CHAT_QUEUE.pollFirst();
+                    chatProcessing = false;
                     THINKING.set(false);
-                    if (caller.isRemoved()) {
-                        return;
+
+                    ServerPlayer recipient = server.getPlayerList().getPlayer(next.playerId());
+                    if (recipient != null) {
+                        if (error != null) {
+                            recipient.sendSystemMessage(Component.literal(
+                                    "Elyra: Ahora mismo no puedo responder: " + errorMessage(error)));
+                        } else if (response != null && !response.isBlank()
+                                && !response.trim().equalsIgnoreCase("[silencio]")) {
+                            remember("Elyra: " + response.trim());
+                            server.getPlayerList().broadcastSystemMessage(
+                                    Component.literal("Elyra: " + response.trim()), false);
+                        }
                     }
-                    if (error != null) {
-                        caller.sendSystemMessage(Component.literal(
-                                "Elyra: Ahora mismo no puedo responder: " + errorMessage(error)));
-                    } else if (response != null && !response.isBlank()
-                            && !response.trim().equalsIgnoreCase("[silencio]")) {
-                        remember("Elyra: " + response.trim());
-                        server.getPlayerList().broadcastSystemMessage(
-                                Component.literal("Elyra: " + response.trim()), false);
-                    }
+                    processChatQueue(server);
                 })
         );
     }
+
+    private record ChatRequest(UUID playerId, String observation) {}
 
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
@@ -174,7 +199,7 @@ public final class ElyraAIController {
         updateMovement(elyra, server);
         updateCombat(elyra);
 
-        if (THINKING.get()) {
+        if (THINKING.get() || chatProcessing || !CHAT_QUEUE.isEmpty()) {
             return;
         }
 
@@ -512,6 +537,24 @@ public final class ElyraAIController {
             nearbyPlayers = "Jugadores cercanos: " + nearbyPlayers;
         }
 
+        Vec3 eye = elyra.getEyePosition();
+        Vec3 lookEnd = eye.add(elyra.getLookAngle().scale(6.0));
+        var blockHit = level.clip(new ClipContext(
+                eye, lookEnd, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, elyra
+        ));
+        String lookedAtBlock;
+        if (blockHit.getType() == HitResult.Type.BLOCK) {
+            BlockPos lookedPos = blockHit.getBlockPos();
+            var state = level.getBlockState(lookedPos);
+            lookedAtBlock = "Bloque que tienes delante (hasta 6 bloques): "
+                    + state.getBlock().getName().getString()
+                    + " en X=" + lookedPos.getX()
+                    + ", Y=" + lookedPos.getY()
+                    + ", Z=" + lookedPos.getZ();
+        } else {
+            lookedAtBlock = "No estás mirando directamente a ningún bloque cercano.";
+        }
+
         String nearbyCreatures = level.getEntitiesOfClass(
                         LivingEntity.class,
                         elyra.getBoundingBox().inflate(12),
@@ -545,6 +588,7 @@ public final class ElyraAIController {
                 - Conversación reciente: %s
                 - %s
                 - %s
+                - %s
 
                 Esta llamada es una observación periódica, no una orden de hablar.
                 Comenta solo si ocurre algo relevante, peligroso o interesante.
@@ -561,7 +605,8 @@ public final class ElyraAIController {
                 combatEnabled,
                 conversationContext(),
                 nearbyPlayers,
-                nearbyCreatures
+                nearbyCreatures,
+                lookedAtBlock
         );
     }
 }

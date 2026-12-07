@@ -39,11 +39,11 @@ La IA remota decide cómo responder y puede proponer acciones dentro de una list
 - Supervivencia básica: hambre, comida, recogida de objetos y minería.
 - Fabricación inicial consultando las recetas cargadas por Minecraft y los datapacks.
 - Refugio de emergencia construido con materiales del inventario y coordenadas de base guardadas.
-- Cultivo de trigo, zanahorias, patatas y remolacha: preparación de tierra irrigada, siembra, cosecha y resiembra.
-- Fundición real en un bloque de horno, utilizando recetas y combustible del juego.
+- Cultivo de trigo, zanahorias, patatas y remolacha, además de coles y cebollas de Farmer's Delight; recoge tomates maduros con su mecánica de recolección y rebrote.
+- Fundición real en un bloque de horno, consultando las recetas de fundición cargadas por Minecraft y los mods.
 - Registro persistente de sectores explorados, hitos y ubicación de la base.
 
-La agricultura automática se limita actualmente a los cultivos vanilla indicados. La detección de recursos de mods es heurística y no sustituye adaptadores específicos para cada mod.
+La integración con mods aprovecha etiquetas y recetas registradas: reconoce herramientas, troncos y minerales compatibles, usa recetas de fabricación/fundición de mods, admite cultivos seleccionados de Farmer's Delight y coloca puertas etiquetadas como puertas de madera (incluidas las de Macaw's Doors). El arroz de Farmer's Delight y las estaciones de cocina/máquinas con lógica propia todavía requieren integración específica. No se promete compatibilidad funcional universal con cualquier mod.
 
 ## Comandos
 

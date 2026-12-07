@@ -170,7 +170,7 @@ public final class ElyraSurvivalController {
                 continue;
             }
 
-            Item plankItem = BuiltInRegistries.ITEM.get(
+            Item plankItem = BuiltInRegistries.ITEM.getValue(
                     Identifier.parse("minecraft:" + plankPath));
             if (plankItem == Items.AIR) continue;
 

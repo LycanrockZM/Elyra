@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -85,7 +86,10 @@ public final class ElyraAIController {
     }
 
     private static String observe(ElyraPlayer elyra) {
-        String nearbyPlayers = elyra.serverLevel().players().stream()
+        // Entity.level() devuelve el nivel actual; en el servidor es un ServerLevel.
+        ServerLevel level = (ServerLevel) elyra.level();
+
+        String nearbyPlayers = level.players().stream()
                 .filter(player -> player != elyra)
                 .filter(player -> player.distanceToSqr(elyra) <= 24 * 24)
                 .map(player -> player.getName().getString())
@@ -101,7 +105,7 @@ public final class ElyraAIController {
                 Eres Elyra, una jugadora autónoma dentro de Minecraft.
                 Piensa como una jugadora y habla de forma natural en español.
                 No afirmes que has realizado acciones que todavía no puedes ejecutar.
-                
+
                 Estado actual:
                 - Dimensión: %s
                 - Posición: X=%d, Y=%d, Z=%d
@@ -109,18 +113,18 @@ public final class ElyraAIController {
                 - Hambre: %d de 20
                 - Día del mundo: %d
                 - %s
-                
+
                 Decide qué te gustaría hacer a continuación y responde con una frase
                 breve dirigida a los jugadores. Si no hay nada urgente, puedes
                 comentar lo que observas o preguntar a los jugadores qué hacer.
                 """.formatted(
-                elyra.serverLevel().dimension().location(),
+                level.dimension().location(),
                 elyra.blockPosition().getX(),
                 elyra.blockPosition().getY(),
                 elyra.blockPosition().getZ(),
                 elyra.getHealth(),
                 elyra.getFoodData().getFoodLevel(),
-                elyra.serverLevel().getDayTime() / 24000L,
+                level.getDayTime() / 24000L,
                 nearbyPlayers
         );
     }

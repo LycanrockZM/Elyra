@@ -115,8 +115,21 @@ public final class ElyraAIClient {
 
     private static Properties loadConfig() {
         if (!Files.isRegularFile(CONFIG_FILE)) {
+            try {
+                Files.createDirectories(CONFIG_FILE.getParent());
+                Files.writeString(CONFIG_FILE, """
+                        # Configuracion de Elyra AI. Introduce el mismo secreto configurado en Cloudflare.
+                        ai.enabled=true
+                        ai.url=https://elyra-ai.zlycanrock.workers.dev/think
+                        ai.secret=REEMPLAZA_ESTO_POR_TU_SECRETO
+                        """, StandardCharsets.UTF_8);
+            } catch (IOException exception) {
+                throw new IllegalStateException(
+                        "No se pudo crear config/elyra.properties: " + exception.getMessage(), exception
+                );
+            }
             throw new IllegalStateException(
-                    "No existe config/elyra.properties. Crea ese archivo en la carpeta config del servidor."
+                    "He creado config/elyra.properties. Introduce ai.secret y reinicia el servidor."
             );
         }
 

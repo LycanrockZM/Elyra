@@ -538,6 +538,7 @@ public final class ElyraAIController {
         }
         if (target == null) return;
 
+        ElyraSurvivalController.equipBestArmor(elyra);
         ElyraSurvivalController.equipBestWeapon(elyra);
         faceEntity(elyra, target);
         if (elyra.getAttackStrengthScale(0.5F) >= 1.0F) {

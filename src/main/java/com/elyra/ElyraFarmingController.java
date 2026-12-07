@@ -1,10 +1,13 @@
 package com.elyra;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.StreamSupport;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -43,8 +46,7 @@ public final class ElyraFarmingController {
                 .filter(pos -> level.hasChunkAt(pos) && origin.distSqr(pos) <= 20.25)
                 .filter(pos -> {
                     var state = level.getBlockState(pos);
-                    return (state.is(Blocks.WHEAT) || state.is(Blocks.CARROTS)
-                            || state.is(Blocks.POTATOES) || state.is(Blocks.BEETROOTS))
+                    return isSupportedCrop(state)
                             && state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
                 })
                 .map(BlockPos::immutable)
@@ -61,9 +63,10 @@ public final class ElyraFarmingController {
         if (!(ripeState.getBlock() instanceof CropBlock)) return;
         if (!elyra.mayInteract(level, ripeCrop)) return;
 
+        Item preferredSeed = seedForCrop(ripeState.getBlock());
         if (elyra.gameMode.destroyBlock(ripeCrop)) {
             lastTask = "Cosechando cultivos.";
-            plantAt(level, elyra, ripeCrop.below(), ripeCrop);
+            plantAt(level, elyra, ripeCrop.below(), ripeCrop, preferredSeed);
         }
     }
 
@@ -94,7 +97,7 @@ public final class ElyraFarmingController {
                 elyra, level, hoe, InteractionHand.MAIN_HAND, hit);
         if (result.consumesAction() && level.getBlockState(soil).is(Blocks.FARMLAND)) {
             lastTask = "Preparando tierra para cultivar.";
-            plantAt(level, elyra, soil, soil.above());
+            plantAt(level, elyra, soil, soil.above(), null);
         }
     }
 
@@ -131,16 +134,19 @@ public final class ElyraFarmingController {
         if (farmland != null) plantAt(level, elyra, farmland, farmland.above());
     }
 
-    private static void plantAt(ServerLevel level, ElyraPlayer elyra, BlockPos farmland, BlockPos cropPos) {
+    private static void plantAt(ServerLevel level, ElyraPlayer elyra, BlockPos farmland, BlockPos cropPos, Item preferredSeed) {
         if (!level.getBlockState(farmland).is(Blocks.FARMLAND)
                 || !level.getBlockState(cropPos).isAir()) return;
 
-        List<CropSeed> seeds = List.of(
-                new CropSeed(Items.WHEAT_SEEDS),
-                new CropSeed(Items.CARROT),
-                new CropSeed(Items.POTATO),
-                new CropSeed(Items.BEETROOT_SEEDS)
-        );
+        List<CropSeed> seeds = new ArrayList<>();
+        if (preferredSeed != null && preferredSeed != Items.AIR) seeds.add(new CropSeed(preferredSeed));
+        seeds.add(new CropSeed(Items.WHEAT_SEEDS));
+        seeds.add(new CropSeed(Items.CARROT));
+        seeds.add(new CropSeed(Items.POTATO));
+        seeds.add(new CropSeed(Items.BEETROOT_SEEDS));
+        addFarmerDelightSeed(seeds, "cabbage_seeds");
+        addFarmerDelightSeed(seeds, "tomato_seeds");
+        addFarmerDelightSeed(seeds, "onion");
 
         for (CropSeed seed : seeds) {
             int slot = findSeedSlot(elyra, seed.item());
@@ -158,6 +164,40 @@ public final class ElyraFarmingController {
                 lastTask = "Sembrando cultivos.";
                 return;
             }
+        }
+    }
+
+    private static boolean isSupportedCrop(net.minecraft.world.level.block.state.BlockState state) {
+        if (state.is(Blocks.WHEAT) || state.is(Blocks.CARROTS)
+                || state.is(Blocks.POTATOES) || state.is(Blocks.BEETROOTS)) return true;
+        Identifier key = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return key.getNamespace().equals("farmersdelight")
+                && (key.getPath().equals("cabbages") || key.getPath().equals("tomatoes")
+                || key.getPath().equals("onions"));
+    }
+
+    private static Item seedForCrop(net.minecraft.world.level.block.Block block) {
+        if (block == Blocks.WHEAT) return Items.WHEAT_SEEDS;
+        if (block == Blocks.CARROTS) return Items.CARROT;
+        if (block == Blocks.POTATOES) return Items.POTATO;
+        if (block == Blocks.BEETROOTS) return Items.BEETROOT_SEEDS;
+
+        Identifier key = BuiltInRegistries.BLOCK.getKey(block);
+        if (!key.getNamespace().equals("farmersdelight")) return Items.AIR;
+        String seedPath = switch (key.getPath()) {
+            case "cabbages" -> "cabbage_seeds";
+            case "tomatoes" -> "tomato_seeds";
+            case "onions" -> "onion";
+            default -> "";
+        };
+        return seedPath.isEmpty() ? Items.AIR
+                : BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("farmersdelight", seedPath));
+    }
+
+    private static void addFarmerDelightSeed(List<CropSeed> seeds, String path) {
+        Item item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("farmersdelight", path));
+        if (item != Items.AIR && seeds.stream().noneMatch(seed -> seed.item() == item)) {
+            seeds.add(new CropSeed(item));
         }
     }
 

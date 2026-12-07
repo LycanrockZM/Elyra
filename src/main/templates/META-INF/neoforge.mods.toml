@@ -1,4 +1,4 @@
-# This is an example neoforge.mods.toml file. It contains the data relating to the loading mods.
+# Project Elyra mod metadata for NeoForge.
 # There are several mandatory fields (#mandatory), and many more that are optional (#optional).
 # The overall format is standard TOML format, v0.5.0.
 # Note that there are a couple of TOML lists in this file.
@@ -36,11 +36,11 @@ displayName="${mod_name}" #mandatory
 #credits="" #optional
 
 # The authors of the mod, displayed in the mod UI (optional)
-#authors=""
+authors="Project Elyra"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Example mod description.
+Elyra is an autonomous AI companion for Minecraft 26.3 servers. It combines remote AI conversation and validated decisions with server-side exploration, survival, resource gathering, crafting, farming, smelting, shelter construction and persistent world memory.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.

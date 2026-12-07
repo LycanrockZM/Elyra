@@ -113,7 +113,7 @@ public final class ElyraShelterController {
 
         // The north wall has a two-block doorway; guide Elyra to its threshold.
         BlockPos entrance = home.offset(0, 0, -1);
-        return elyra.distanceToSqr(entrance.getX() + 0.5, entrance.getY(), entrance.getZ() + 0.5) > 16.0
+        return elyra.distanceToSqr(entrance.getX() + 0.5, entrance.getY(), entrance.getZ() + 0.5) > 4.0
                 ? entrance : null;
     }
 

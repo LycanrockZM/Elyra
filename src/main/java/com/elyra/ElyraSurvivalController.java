@@ -89,7 +89,7 @@ public final class ElyraSurvivalController {
             if (countTaggedItems(elyra, ItemTags.PLANKS) < 48) {
                 resourceTarget = findNearbyLog(level, elyra.blockPosition(), 7, elyra);
                 stoneTarget = false;
-            } else if (countItem(elyra, Items.WOODEN_PICKAXE) > 0
+            } else if (hasPickaxeAtLeast(elyra, 1)
                     && countItem(elyra, Items.COBBLESTONE) < 16) {
                 resourceTarget = findNearbyStone(level, elyra.blockPosition(), 6, elyra);
                 stoneTarget = resourceTarget != null;
@@ -282,7 +282,8 @@ public final class ElyraSurvivalController {
             if (stack.isEmpty()) continue;
             Identifier key = BuiltInRegistries.ITEM.getKey(stack.getItem());
             String path = key.getPath();
-            if (!path.endsWith("_sword") && !path.endsWith("_axe")) continue;
+            boolean sword = stack.is(ItemTags.SWORDS);
+            if (!sword && !stack.is(ItemTags.AXES)) continue;
 
             int score = path.contains("netherite") ? 60
                     : path.contains("diamond") ? 50
@@ -290,7 +291,7 @@ public final class ElyraSurvivalController {
                     : path.contains("golden") ? 30
                     : path.contains("stone") ? 20
                     : path.contains("wooden") ? 10 : 15;
-            if (path.endsWith("_sword")) score += 3;
+            if (sword) score += 3;
             if (score > bestScore) {
                 best = stack.getItem();
                 bestScore = score;

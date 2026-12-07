@@ -61,6 +61,7 @@ public final class ElyraAIController {
     private static final Deque<ChatRequest> CHAT_QUEUE = new ArrayDeque<>();
     private static boolean chatProcessing;
     private static boolean memoryLoaded;
+    private static String lastVisitedArea;
 
     private ElyraAIController() {}
 
@@ -223,6 +224,7 @@ public final class ElyraAIController {
             autonomyPaused = false;
             roamTarget = null;
             clearPath();
+            lastVisitedArea = null;
             ElyraSurvivalController.reset();
             return;
         }
@@ -232,6 +234,7 @@ public final class ElyraAIController {
             recentConversation.addAll(ElyraMemoryStore.load());
             memoryLoaded = true;
         }
+        recordCurrentArea(elyra);
 
         updateMovement(elyra, server);
         updateCombat(elyra);
@@ -271,6 +274,17 @@ public final class ElyraAIController {
                     }
                 })
         );
+    }
+
+    private static void recordCurrentArea(ElyraPlayer elyra) {
+        BlockPos position = elyra.blockPosition();
+        int chunkX = Math.floorDiv(position.getX(), 16);
+        int chunkZ = Math.floorDiv(position.getZ(), 16);
+        String key = elyra.level().dimension() + ":" + chunkX + ":" + chunkZ;
+        if (key.equals(lastVisitedArea)) return;
+        lastVisitedArea = key;
+        ElyraWorldMemoryStore.recordVisit(
+                elyra.level().dimension().toString(), chunkX, chunkZ);
     }
 
     private static void applyDecision(MinecraftServer server, String action) {
@@ -704,6 +718,7 @@ public final class ElyraAIController {
                 - %s
                 - Inventario: %s
                 - Objetivo actual: %s
+                - Memoria del mundo: %s
 
                 Esta llamada es una observación periódica, no una orden de hablar.
                 Comenta solo si ocurre algo relevante, peligroso o interesante.
@@ -726,7 +741,8 @@ public final class ElyraAIController {
                 nearbyCreatures,
                 lookedAtBlock,
                 ElyraSurvivalController.describeInventory(elyra),
-                ElyraSurvivalController.currentTask(elyra)
+                ElyraSurvivalController.currentTask(elyra),
+                ElyraWorldMemoryStore.summary()
         );
     }
 }

@@ -4,10 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -23,6 +28,8 @@ public final class ElyraShelterController {
     private static int buildCooldown;
     private static int siteSearchCooldown;
     private static boolean completed;
+    private static boolean doorPlaced;
+    private static int doorSearchCooldown;
 
     private ElyraShelterController() {}
 
@@ -34,8 +41,16 @@ public final class ElyraShelterController {
         if (movementPaused || !elyra.onGround()) return false;
 
         ServerLevel level = (ServerLevel) elyra.level();
+        if (completed) {
+            if (!doorPlaced && shouldSeekShelter(level) && doorSearchCooldown-- <= 0) {
+                doorSearchCooldown = 40;
+                BlockPos home = ElyraWorldMemoryStore.homePosition(level.dimension().toString());
+                if (home != null) doorPlaced = placeDoor(level, elyra, home);
+            }
+            return false;
+        }
         if (BUILD_QUEUE.isEmpty() && buildOrigin == null) {
-            if (completed || !shouldSeekShelter(level)) return false;
+            if (!shouldSeekShelter(level)) return false;
             if (countBuildBlocks(elyra) < REQUIRED_BLOCKS) return false;
             if (siteSearchCooldown > 0) {
                 siteSearchCooldown--;
@@ -89,6 +104,7 @@ public final class ElyraShelterController {
             BlockPos completedAt = buildOrigin;
             completed = true;
             buildOrigin = null;
+            doorPlaced = placeDoor(level, elyra, completedAt);
             ElyraWorldMemoryStore.setHome(
                     level.dimension().toString(),
                     completedAt.getX(), completedAt.getY(), completedAt.getZ());
@@ -115,6 +131,38 @@ public final class ElyraShelterController {
         BlockPos entrance = home.offset(0, 0, -1);
         return elyra.distanceToSqr(entrance.getX() + 0.5, entrance.getY(), entrance.getZ() + 0.5) > 16.0
                 ? entrance : null;
+    }
+
+    /**
+     * Uses any tagged wooden door, including doors supplied by Macaw's Doors.
+     */
+    private static boolean placeDoor(ServerLevel level, ElyraPlayer elyra, BlockPos home) {
+        BlockPos entrance = home.offset(0, 0, -1);
+        BlockPos floor = entrance.below();
+        if (!level.hasChunkAt(entrance) || !level.hasChunkAt(floor)
+                || !elyra.mayInteract(level, entrance) || !elyra.mayInteract(level, floor)) return false;
+        if (!level.getBlockState(entrance).isAir()) return true;
+        if (!level.getBlockState(entrance.above()).isAir()
+                || level.getBlockState(floor).getCollisionShape(level, floor).isEmpty()) return false;
+
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (stack.isEmpty() || !stack.is(ItemTags.WOODEN_DOORS)) continue;
+            ElyraSurvivalController.equipItem(elyra, stack.getItem());
+            ItemStack door = elyra.getInventory().getSelectedItem();
+            if (door.isEmpty() || !door.is(ItemTags.WOODEN_DOORS)) continue;
+
+            BlockHitResult hit = new BlockHitResult(
+                    new Vec3(floor.getX() + 0.5, floor.getY() + 1.0, floor.getZ() + 0.5),
+                    Direction.UP, floor, false);
+            InteractionResult result = elyra.gameMode.useItemOn(
+                    elyra, level, door, InteractionHand.MAIN_HAND, hit);
+            if (result.consumesAction()) {
+                elyra.getInventory().setChanged();
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean shouldSeekShelter(ServerLevel level) {
@@ -242,6 +290,8 @@ public final class ElyraShelterController {
     public static void reset() {
         resetBuild();
         completed = ElyraWorldMemoryStore.hasHome();
+        doorPlaced = false;
+        doorSearchCooldown = 0;
     }
 
     private static void resetBuild() {

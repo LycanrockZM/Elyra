@@ -1,6 +1,7 @@
 package com.elyra;
 
 import java.util.Comparator;
+import java.util.stream.StreamSupport;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -75,10 +76,9 @@ public final class ElyraSmeltingController {
     }
 
     private static FurnaceBlockEntity findFurnace(ServerLevel level, BlockPos origin, int radius) {
-        return BlockPos.betweenClosed(
+        return StreamSupport.stream(BlockPos.betweenClosed(
                         origin.offset(-radius, -4, -radius),
-                        origin.offset(radius, 4, radius))
-                .stream()
+                        origin.offset(radius, 4, radius)).spliterator(), false)
                 .filter(level::hasChunkAt)
                 .map(level::getBlockEntity)
                 .filter(FurnaceBlockEntity.class::isInstance)

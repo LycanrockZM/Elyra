@@ -195,11 +195,14 @@ public final class ElyraAIController {
                         if (error != null) {
                             recipient.sendSystemMessage(Component.literal(
                                     "Elyra: Ahora mismo no puedo responder: " + errorMessage(error)));
-                        } else if (response != null && !response.isBlank()
-                                && !response.trim().equalsIgnoreCase("[silencio]")) {
-                            remember("Elyra: " + response.trim());
-                            server.getPlayerList().broadcastSystemMessage(
-                                    Component.literal("Elyra: " + response.trim()), false);
+                        } else if (response != null) {
+                            applyDecision(server, response.action());
+                            String spoken = response.response().trim();
+                            if (!spoken.isBlank() && !spoken.equalsIgnoreCase("[silencio]")) {
+                                remember("Elyra: " + spoken);
+                                server.getPlayerList().broadcastSystemMessage(
+                                        Component.literal("Elyra: " + spoken), false);
+                            }
                         }
                     }
                     processChatQueue(server);
@@ -257,14 +260,51 @@ public final class ElyraAIController {
                         server.getPlayerList().broadcastSystemMessage(
                                 Component.literal("[Elyra] No he podido pensar ahora mismo: "
                                         + errorMessage(error)), false);
-                    } else if (response != null && !response.isBlank()
-                            && !response.trim().equalsIgnoreCase("[silencio]")) {
-                        remember("Elyra: " + response.trim());
-                        server.getPlayerList().broadcastSystemMessage(
-                                Component.literal("Elyra: " + response.trim()), false);
+                    } else if (response != null) {
+                        applyDecision(server, response.action());
+                        String spoken = response.response().trim();
+                        if (!spoken.isBlank() && !spoken.equalsIgnoreCase("[silencio]")) {
+                            remember("Elyra: " + spoken);
+                            server.getPlayerList().broadcastSystemMessage(
+                                    Component.literal("Elyra: " + spoken), false);
+                        }
                     }
                 })
         );
+    }
+
+    private static void applyDecision(MinecraftServer server, String action) {
+        ElyraPlayer elyra = findElyra(server);
+        if (elyra == null || action == null) return;
+
+        switch (action) {
+            case "EXPLORE", "RESUME" -> {
+                followTarget = null;
+                autonomyPaused = false;
+                roamTarget = null;
+                clearPath();
+            }
+            case "FOLLOW_NEAREST" -> server.getPlayerList().getPlayers().stream()
+                    .filter(player -> player != elyra && player.level() == elyra.level())
+                    .min(Comparator.comparingDouble(elyra::distanceToSqr))
+                    .ifPresent(player -> {
+                        followTarget = player.getUUID();
+                        autonomyPaused = false;
+                        clearPath();
+                    });
+            case "DEFEND" -> {
+                combatEnabled = true;
+                autonomyPaused = false;
+            }
+            case "REST" -> {
+                followTarget = null;
+                autonomyPaused = true;
+                roamTarget = null;
+                clearPath();
+            }
+            case "STOP_COMBAT" -> combatEnabled = false;
+            default -> { }
+        }
     }
 
     private static void updateMovement(ElyraPlayer elyra, MinecraftServer server) {

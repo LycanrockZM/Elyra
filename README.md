@@ -32,6 +32,19 @@ El archivo `config/elyra.properties` admite:
 
 La IA remota decide cómo responder y puede proponer acciones dentro de una lista permitida. El mod valida las acciones y ejecuta el movimiento, combate y supervivencia en el servidor. Una respuesta de texto de la IA no significa por sí sola que una acción del juego se haya completado.
 
+## Sistemas incluidos
+
+- Conversación con IA remota, personalidad y memoria conversacional persistente.
+- Movimiento autónomo con búsqueda de rutas, exploración, seguimiento y defensa.
+- Supervivencia básica: hambre, comida, recogida de objetos y minería.
+- Fabricación inicial consultando las recetas cargadas por Minecraft y los datapacks.
+- Refugio de emergencia construido con materiales del inventario y coordenadas de base guardadas.
+- Cultivo de trigo, zanahorias, patatas y remolacha: preparación de tierra irrigada, siembra, cosecha y resiembra.
+- Fundición real en un bloque de horno, utilizando recetas y combustible del juego.
+- Registro persistente de sectores explorados, hitos y ubicación de la base.
+
+La agricultura automática se limita actualmente a los cultivos vanilla indicados. La detección de recursos de mods es heurística y no sustituye adaptadores específicos para cada mod.
+
 ## Comandos
 
 Los comandos requieren permisos de operador:

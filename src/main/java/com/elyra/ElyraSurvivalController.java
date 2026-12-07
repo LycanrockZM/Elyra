@@ -210,8 +210,6 @@ public final class ElyraSurvivalController {
             if (logs.isEmpty() || !logs.is(ItemTags.LOGS)) continue;
 
             Identifier key = BuiltInRegistries.ITEM.getKey(logs.getItem());
-            if (!"minecraft".equals(key.getNamespace())) continue;
-
             String path = key.getPath();
             String plankPath;
             if (path.startsWith("stripped_")) path = path.substring("stripped_".length());
@@ -228,7 +226,7 @@ public final class ElyraSurvivalController {
             }
 
             Item plankItem = BuiltInRegistries.ITEM.getValue(
-                    Identifier.parse("minecraft:" + plankPath));
+                    Identifier.parse(key.getNamespace() + ":" + plankPath));
             if (plankItem == Items.AIR) continue;
 
             int amount = Math.min(logs.getCount(), 16);

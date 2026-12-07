@@ -60,6 +60,13 @@ public final class ElyraCraftingController {
             ));
         }
 
+        if (count(elyra, Items.WOODEN_HOE) == 0 && count(elyra, Items.CRAFTING_TABLE) > 0) {
+            craft(level, elyra, 3, 3, List.of(
+                    IngredientSlot.planks(0), IngredientSlot.planks(1),
+                    IngredientSlot.stick(4), IngredientSlot.stick(7)
+            ));
+        }
+
         if (count(elyra, Items.STONE_PICKAXE) == 0 && count(elyra, Items.COBBLESTONE) >= 3
                 && count(elyra, Items.STICK) >= 2 && count(elyra, Items.CRAFTING_TABLE) > 0) {
             craft(level, elyra, 3, 3, List.of(

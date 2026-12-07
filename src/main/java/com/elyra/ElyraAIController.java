@@ -1,6 +1,5 @@
 package com.elyra;
 
-import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
@@ -48,7 +47,6 @@ public final class ElyraAIController {
                 server.execute(() -> {
                     THINKING.set(false);
 
-                    // Elyra pudo desaparecer mientras la IA procesaba la petición.
                     if (findElyra(server) == null) {
                         return;
                     }
@@ -86,7 +84,6 @@ public final class ElyraAIController {
     }
 
     private static String observe(ElyraPlayer elyra) {
-        // Entity.level() devuelve el nivel actual; en el servidor es un ServerLevel.
         ServerLevel level = (ServerLevel) elyra.level();
 
         String nearbyPlayers = level.players().stream()
@@ -111,20 +108,18 @@ public final class ElyraAIController {
                 - Posición: X=%d, Y=%d, Z=%d
                 - Salud: %.1f de 20
                 - Hambre: %d de 20
-                - Día del mundo: %d
                 - %s
 
                 Decide qué te gustaría hacer a continuación y responde con una frase
                 breve dirigida a los jugadores. Si no hay nada urgente, puedes
                 comentar lo que observas o preguntar a los jugadores qué hacer.
                 """.formatted(
-                level.dimension().location(),
+                level.dimension().toString(),
                 elyra.blockPosition().getX(),
                 elyra.blockPosition().getY(),
                 elyra.blockPosition().getZ(),
                 elyra.getHealth(),
                 elyra.getFoodData().getFoodLevel(),
-                level.getDayTime() / 24000L,
                 nearbyPlayers
         );
     }

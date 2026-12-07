@@ -218,7 +218,7 @@ public final class ElyraAIController {
             return;
         }
 
-        ElyraSurvivalController.tick(elyra);
+        ElyraSurvivalController.tick(elyra, autonomyPaused || followTarget != null);
         if (!memoryLoaded) {
             recentConversation.addAll(ElyraMemoryStore.load());
             memoryLoaded = true;

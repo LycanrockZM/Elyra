@@ -55,6 +55,7 @@ public final class ElyraAIController {
     private static final AtomicBoolean THINKING = new AtomicBoolean(false);
     private static final Deque<ChatRequest> CHAT_QUEUE = new ArrayDeque<>();
     private static boolean chatProcessing;
+    private static boolean memoryLoaded;
 
     private ElyraAIController() {}
 
@@ -218,6 +219,11 @@ public final class ElyraAIController {
         }
 
         ElyraSurvivalController.tick(elyra);
+        if (!memoryLoaded) {
+            recentConversation.addAll(ElyraMemoryStore.load());
+            memoryLoaded = true;
+        }
+
         updateMovement(elyra, server);
         updateCombat(elyra);
 
@@ -509,7 +515,8 @@ public final class ElyraAIController {
     private static void remember(String line) {
         if (line == null || line.isBlank()) return;
         recentConversation.add(line.trim());
-        while (recentConversation.size() > 8) recentConversation.remove(0);
+        while (recentConversation.size() > 40) recentConversation.remove(0);
+        ElyraMemoryStore.save(recentConversation);
     }
 
     private static String conversationContext() {

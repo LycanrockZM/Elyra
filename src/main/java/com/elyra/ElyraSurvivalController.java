@@ -41,6 +41,7 @@ public final class ElyraSurvivalController {
         craftBasicMaterials(elyra);
         if (ElyraShelterController.tick(elyra, movementPaused)) return;
         ElyraFarmingController.tick(elyra);
+        ElyraSmeltingController.tick(elyra);
 
         if (actionCooldown > 0) return;
         actionCooldown = 10;
@@ -121,6 +122,9 @@ public final class ElyraSurvivalController {
         if (dropped.isPresent() && elyra.getInventory().getFreeSlot() >= 0) {
             return BlockPos.containing(dropped.get().getX(), dropped.get().getY(), dropped.get().getZ());
         }
+
+        BlockPos furnaceTarget = ElyraSmeltingController.getNavigationTarget(elyra);
+        if (furnaceTarget != null) return furnaceTarget;
 
         if (resourceTarget == null || !isCurrentResource(level.getBlockState(resourceTarget))) return null;
 

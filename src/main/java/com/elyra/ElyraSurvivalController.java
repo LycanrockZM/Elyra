@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -484,9 +485,25 @@ public final class ElyraSurvivalController {
         BlockPos head = feet.above();
         BlockPos floor = feet.below();
         if (!level.hasChunkAt(feet) || !level.hasChunkAt(head) || !level.hasChunkAt(floor)) return false;
-        return level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
-                && level.getBlockState(head).getCollisionShape(level, head).isEmpty()
-                && !level.getBlockState(floor).getCollisionShape(level, floor).isEmpty();
+
+        BlockState feetState = level.getBlockState(feet);
+        BlockState headState = level.getBlockState(head);
+        BlockState floorState = level.getBlockState(floor);
+        if (isHazard(feetState) || isHazard(headState) || isHazard(floorState)) return false;
+        if (!feetState.getFluidState().isEmpty() || !headState.getFluidState().isEmpty()) return false;
+
+        return feetState.getCollisionShape(level, feet).isEmpty()
+                && headState.getCollisionShape(level, head).isEmpty()
+                && !floorState.getCollisionShape(level, floor).isEmpty();
+    }
+
+    private static boolean isHazard(BlockState state) {
+        return state.is(Blocks.LAVA) || state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE)
+                || state.is(Blocks.CACTUS) || state.is(Blocks.MAGMA_BLOCK)
+                || state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE)
+                || state.is(Blocks.SWEET_BERRY_BUSH) || state.is(Blocks.WITHER_ROSE)
+                || state.is(Blocks.POWDER_SNOW)
+                || state.getFluidState().is(FluidTags.LAVA);
     }
 
     private static final class Vec3Center {

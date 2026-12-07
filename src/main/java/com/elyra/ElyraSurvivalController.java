@@ -50,7 +50,12 @@ public final class ElyraSurvivalController {
         ServerLevel level = (ServerLevel) elyra.level();
         if (resourceTarget != null) {
             BlockState state = level.getBlockState(resourceTarget);
-            if (state.isAir() || !isCurrentResource(state)) {
+            if (!elyra.mayInteract(level, resourceTarget)) {
+                resourceTarget = null;
+                stoneTarget = false;
+                oreTarget = false;
+                resourceSearchCooldown = 20;
+            } else if (state.isAir() || !isCurrentResource(state)) {
                 resourceTarget = null;
                 stoneTarget = false;
                 oreTarget = false;

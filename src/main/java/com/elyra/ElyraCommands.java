@@ -37,6 +37,9 @@ public final class ElyraCommands {
                 .then(Commands.literal("testai")
                     .executes(ctx -> testAI(ctx.getSource()))
                 )
+                .then(Commands.literal("status")
+                    .executes(ctx -> status(ctx.getSource()))
+                )
         );
     }
 
@@ -96,6 +99,21 @@ public final class ElyraCommands {
         return 1;
     }
 
+
+    private static int status(CommandSourceStack source) {
+        ElyraPlayer elyra = findElyra(source.getServer());
+        if (elyra == null) {
+            source.sendFailure(Component.literal("Elyra no está en el mundo."));
+            return 0;
+        }
+
+        String status = "Elyra | Salud: " + elyra.getHealth() + "/20"
+                + " | Hambre: " + elyra.getFoodData().getFoodLevel() + "/20"
+                + " | Tarea: " + ElyraSurvivalController.currentTask(elyra)
+                + " | Inventario: " + ElyraSurvivalController.describeInventory(elyra);
+        source.sendSuccess(() -> Component.literal(status), false);
+        return 1;
+    }
 
     private static int testAI(CommandSourceStack source) {
         MinecraftServer server = source.getServer();

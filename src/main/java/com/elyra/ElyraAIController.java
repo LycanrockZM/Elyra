@@ -618,6 +618,8 @@ public final class ElyraAIController {
                 - %s
                 - %s
                 - %s
+                - Inventario: %s
+                - Objetivo actual: %s
 
                 Esta llamada es una observación periódica, no una orden de hablar.
                 Comenta solo si ocurre algo relevante, peligroso o interesante.
@@ -635,7 +637,9 @@ public final class ElyraAIController {
                 conversationContext(),
                 nearbyPlayers,
                 nearbyCreatures,
-                lookedAtBlock
+                lookedAtBlock,
+                ElyraSurvivalController.describeInventory(elyra),
+                ElyraSurvivalController.currentTask(elyra)
         );
     }
 }

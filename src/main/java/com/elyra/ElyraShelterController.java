@@ -33,28 +33,27 @@ public final class ElyraShelterController {
         if (movementPaused || !elyra.onGround()) return false;
 
         ServerLevel level = (ServerLevel) elyra.level();
-        if (BUILD_QUEUE.isEmpty()) {
+        if (BUILD_QUEUE.isEmpty() && buildOrigin == null) {
             if (completed || !shouldSeekShelter(level)) return false;
             if (countBuildBlocks(elyra) < REQUIRED_BLOCKS) return false;
 
-            BlockPos origin = elyra.blockPosition();
-            List<BlockPos> plan = createPlan(origin);
-            if (!isSiteSuitable(level, origin, plan)) return false;
+            BlockPos site = findSuitableSite(level, elyra.blockPosition());
+            if (site == null) return false;
 
-            buildOrigin = origin.immutable();
-            BUILD_QUEUE.addAll(plan);
+            buildOrigin = site.immutable();
+            BUILD_QUEUE.addAll(createPlan(site));
             buildCooldown = 0;
             elyra.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "Elyra: Voy a construir un refugio antes de que empeore el tiempo."));
+                    "Elyra: Voy a buscar un terreno despejado y preparar un refugio."));
+        }
+
+        if (buildOrigin == null) return false;
+        if (elyra.distanceToSqr(buildOrigin.getX() + 0.5, buildOrigin.getY(), buildOrigin.getZ() + 0.5) > 4.0) {
+            return false;
         }
 
         if (buildCooldown-- > 0) return true;
         buildCooldown = BUILD_INTERVAL_TICKS;
-
-        if (buildOrigin == null || elyra.blockPosition().distManhattan(buildOrigin) > 2) {
-            resetBuild();
-            return false;
-        }
 
         BlockPos target = BUILD_QUEUE.remove(0);
         if (!level.getBlockState(target).isAir()) {
@@ -113,6 +112,36 @@ public final class ElyraShelterController {
             }
         }
         return result;
+    }
+
+    /** Returns the closest safe, flat 3x3 footprint within Elyra's local search area. */
+    private static BlockPos findSuitableSite(ServerLevel level, BlockPos origin) {
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int dy = -2; dy <= 2; dy++) {
+            for (int dx = -6; dx <= 6; dx++) {
+                for (int dz = -6; dz <= 6; dz++) {
+                    BlockPos candidate = origin.offset(dx, dy, dz);
+                    double distance = origin.distSqr(candidate);
+                    if (distance > 64.0 || distance >= bestDistance) continue;
+                    List<BlockPos> plan = createPlan(candidate);
+                    if (isSiteSuitable(level, candidate, plan)) {
+                        best = candidate.immutable();
+                        bestDistance = distance;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Returns the build site as a navigation target until Elyra reaches it. */
+    public static BlockPos getNavigationTarget(ElyraPlayer elyra) {
+        if (buildOrigin == null || !BUILD_QUEUE.isEmpty()
+                && elyra.distanceToSqr(buildOrigin.getX() + 0.5, buildOrigin.getY(), buildOrigin.getZ() + 0.5) <= 4.0) {
+            return null;
+        }
+        return buildOrigin;
     }
 
     private static boolean isSiteSuitable(ServerLevel level, BlockPos origin, List<BlockPos> plan) {

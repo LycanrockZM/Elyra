@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.stream.StreamSupport;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -47,8 +48,7 @@ public final class ElyraSmeltingController {
         }
 
         if (furnace == null) {
-            if (!hasSmeltable(level, elyra)
-                    || countItem(elyra, Items.COAL) + countItem(elyra, Items.CHARCOAL) == 0) return;
+            if (!hasSmeltable(level, elyra) || !hasFuel(elyra)) return;
             BlockPos placeAt = findFurnaceSite(level, elyra.blockPosition());
             if (placeAt == null || !elyra.mayInteract(level, placeAt)
                     || !takeOne(elyra, Items.FURNACE)) return;
@@ -190,11 +190,19 @@ public final class ElyraSmeltingController {
         return ItemStack.EMPTY;
     }
 
+    private static boolean hasFuel(ElyraPlayer elyra) {
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.get(DataComponents.COOKING_FUEL) != null) return true;
+        }
+        return false;
+    }
+
     private static ItemStack takeFirstFuel(ElyraPlayer elyra) {
-        for (Item fuel : new Item[]{Items.COAL, Items.CHARCOAL}) {
-            for (int slot = 0; slot < 36; slot++) {
-                ItemStack stack = elyra.getInventory().getItem(slot);
-                if (!stack.isEmpty() && stack.is(fuel)) return elyra.getInventory().removeItem(slot, 1);
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.get(DataComponents.COOKING_FUEL) != null) {
+                return elyra.getInventory().removeItem(slot, 1);
             }
         }
         return ItemStack.EMPTY;
@@ -211,15 +219,6 @@ public final class ElyraSmeltingController {
         return false;
     }
 
-    private static int countItem(ElyraPlayer elyra, Item item) {
-        int count = 0;
-        for (int slot = 0; slot < 36; slot++) {
-            ItemStack stack = elyra.getInventory().getItem(slot);
-            if (!stack.isEmpty() && stack.is(item)) count += stack.getCount();
-        }
-        return count;
-    }
-
     public static String currentTask(ElyraPlayer elyra) {
         ServerLevel level = (ServerLevel) elyra.level();
         FurnaceBlockEntity furnace = getCachedFurnace(level, elyra.blockPosition(), 20);
@@ -227,7 +226,7 @@ public final class ElyraSmeltingController {
             if (!furnace.getItem(2).isEmpty()) return "Recogiendo recursos fundidos.";
             if (!furnace.getItem(0).isEmpty()) return "Fundiendo minerales en el horno.";
         }
-        if (hasSmeltable(level, elyra) && countItem(elyra, Items.COAL) + countItem(elyra, Items.CHARCOAL) > 0) {
+        if (hasSmeltable(level, elyra) && hasFuel(elyra)) {
             return "Preparando la fundición de minerales.";
         }
         return null;

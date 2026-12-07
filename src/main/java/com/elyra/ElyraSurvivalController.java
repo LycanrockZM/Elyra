@@ -40,6 +40,7 @@ public final class ElyraSurvivalController {
         if (movementPaused) return;
         craftBasicMaterials(elyra);
         if (ElyraShelterController.tick(elyra, movementPaused)) return;
+        ElyraFarmingController.tick(elyra);
 
         if (actionCooldown > 0) return;
         actionCooldown = 10;
@@ -351,7 +352,7 @@ public final class ElyraSurvivalController {
         if (best != null) equipItem(elyra, best);
     }
 
-    private static void equipItem(ElyraPlayer elyra, Item item) {
+    public static void equipItem(ElyraPlayer elyra, Item item) {
         for (int slot = 0; slot < 36; slot++) {
             ItemStack stack = elyra.getInventory().getItem(slot);
             if (stack.isEmpty() || !stack.is(item)) continue;

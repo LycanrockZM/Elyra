@@ -21,6 +21,7 @@ public final class ElyraShelterController {
     private static final List<BlockPos> BUILD_QUEUE = new ArrayList<>();
     private static BlockPos buildOrigin;
     private static int buildCooldown;
+    private static int siteSearchCooldown;
     private static boolean completed;
 
     private ElyraShelterController() {}
@@ -36,9 +37,16 @@ public final class ElyraShelterController {
         if (BUILD_QUEUE.isEmpty() && buildOrigin == null) {
             if (completed || !shouldSeekShelter(level)) return false;
             if (countBuildBlocks(elyra) < REQUIRED_BLOCKS) return false;
+            if (siteSearchCooldown > 0) {
+                siteSearchCooldown--;
+                return false;
+            }
 
             BlockPos site = findSuitableSite(level, elyra.blockPosition());
-            if (site == null) return false;
+            if (site == null) {
+                siteSearchCooldown = 200;
+                return false;
+            }
 
             buildOrigin = site.immutable();
             BUILD_QUEUE.addAll(createPlan(site));
@@ -220,5 +228,6 @@ public final class ElyraShelterController {
         BUILD_QUEUE.clear();
         buildOrigin = null;
         buildCooldown = 0;
+        siteSearchCooldown = 0;
     }
 }

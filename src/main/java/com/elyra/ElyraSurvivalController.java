@@ -35,7 +35,7 @@ public final class ElyraSurvivalController {
         if (actionCooldown > 0) actionCooldown--;
         if (resourceSearchCooldown > 0) resourceSearchCooldown--;
 
-        if (tryEat(elyra)) return;
+        if (tryEat(elyra) || elyra.isUsingItem()) return;
         if (movementPaused) return;
         craftBasicMaterials(elyra);
 
@@ -188,10 +188,15 @@ public final class ElyraSurvivalController {
 
             String path = key.getPath();
             String plankPath;
+            if (path.startsWith("stripped_")) path = path.substring("stripped_".length());
             if (path.endsWith("_log")) {
                 plankPath = path.substring(0, path.length() - 4) + "_planks";
             } else if (path.endsWith("_wood")) {
                 plankPath = path.substring(0, path.length() - 5) + "_planks";
+            } else if (path.endsWith("_stem")) {
+                plankPath = path.substring(0, path.length() - 5) + "_planks";
+            } else if (path.endsWith("_hyphae")) {
+                plankPath = path.substring(0, path.length() - 7) + "_planks";
             } else {
                 continue;
             }
@@ -319,6 +324,13 @@ public final class ElyraSurvivalController {
             }
         }
         return best;
+    }
+
+    public static void reset() {
+        actionCooldown = 0;
+        resourceTarget = null;
+        stoneTarget = false;
+        resourceSearchCooldown = 0;
     }
 
     private static int countTaggedItems(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag) {

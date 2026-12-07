@@ -16,6 +16,13 @@ import java.util.concurrent.CompletableFuture;
 
 public final class ElyraAIClient {
 
+    public record Decision(String response, String action) {
+        public Decision {
+            response = response == null ? "" : response;
+            action = action == null ? "NONE" : action;
+        }
+    }
+
     private static final Path CONFIG_FILE =
             Path.of("config", "elyra.properties");
 
@@ -25,7 +32,7 @@ public final class ElyraAIClient {
 
     private ElyraAIClient() {}
 
-    public static CompletableFuture<String> think(String observation) {
+    public static CompletableFuture<Decision> think(String observation) {
         return CompletableFuture.supplyAsync(() -> {
             Properties config = loadConfig();
 
@@ -84,7 +91,15 @@ public final class ElyraAIClient {
                     );
                 }
 
-                return json.get("response").getAsString();
+                String responseText = json.get("response").getAsString();
+                String action = json.has("action") && !json.get("action").isJsonNull()
+                        ? json.get("action").getAsString().toUpperCase(java.util.Locale.ROOT)
+                        : "NONE";
+                if (!java.util.Set.of("NONE", "EXPLORE", "FOLLOW_NEAREST", "DEFEND",
+                        "REST", "RESUME", "STOP_COMBAT").contains(action)) {
+                    action = "NONE";
+                }
+                return new Decision(responseText, action);
             } catch (IOException e) {
                 throw new IllegalStateException(
                         "No se pudo conectar con Elyra AI: " + e.getMessage(), e

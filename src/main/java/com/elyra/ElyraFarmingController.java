@@ -47,6 +47,7 @@ public final class ElyraFarmingController {
                 .orElse(null);
 
         if (ripeCrop == null) {
+            prepareNearbyFarmland(level, elyra, origin);
             plantNearbyEmptyFarmland(level, elyra, origin);
             return;
         }
@@ -58,6 +59,56 @@ public final class ElyraFarmingController {
         if (elyra.gameMode.destroyBlock(ripeCrop)) {
             plantAt(level, elyra, ripeCrop.below(), ripeCrop);
         }
+    }
+
+    private static void prepareNearbyFarmland(ServerLevel level, ElyraPlayer elyra, BlockPos origin) {
+        if (elyra.getInventory().getFreeSlot() < 0) return;
+        if (countItem(elyra, Items.WOODEN_HOE) == 0) return;
+
+        BlockPos soil = BlockPos.betweenClosed(
+                        origin.offset(-6, -2, -6), origin.offset(6, 2, 6))
+                .stream()
+                .filter(pos -> level.hasChunkAt(pos))
+                .filter(pos -> level.getBlockState(pos).is(Blocks.DIRT)
+                        || level.getBlockState(pos).is(Blocks.GRASS_BLOCK))
+                .filter(pos -> level.getBlockState(pos.above()).isAir())
+                .filter(pos -> hasWaterNearby(level, pos))
+                .min(Comparator.comparingDouble(pos -> origin.distSqr(pos)))
+                .map(BlockPos::immutable)
+                .orElse(null);
+        if (soil == null || !elyra.mayInteract(level, soil)) return;
+
+        ElyraSurvivalController.equipItem(elyra, Items.WOODEN_HOE);
+        ItemStack hoe = elyra.getInventory().getSelectedItem();
+        if (hoe.isEmpty() || !hoe.is(Items.WOODEN_HOE)) return;
+
+        BlockHitResult hit = new BlockHitResult(
+                new Vec3(soil.getX() + 0.5, soil.getY() + 1.0, soil.getZ() + 0.5),
+                Direction.UP, soil, false);
+        InteractionResult result = elyra.gameMode.useItemOn(
+                elyra, level, hoe, InteractionHand.MAIN_HAND, hit);
+        if (result.consumesAction() && level.getBlockState(soil).is(Blocks.FARMLAND)) {
+            plantAt(level, elyra, soil, soil.above());
+        }
+    }
+
+    private static boolean hasWaterNearby(ServerLevel level, BlockPos soil) {
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                if (Math.abs(dx) + Math.abs(dz) > 4) continue;
+                if (level.getBlockState(soil.offset(dx, 0, dz)).is(Blocks.WATER)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static int countItem(ElyraPlayer elyra, Item item) {
+        int count = 0;
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.is(item)) count += stack.getCount();
+        }
+        return count;
     }
 
     private static void plantNearbyEmptyFarmland(ServerLevel level, ElyraPlayer elyra, BlockPos origin) {

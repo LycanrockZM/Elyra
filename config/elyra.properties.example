@@ -1,0 +1,5 @@
+# Copia este archivo como config/elyra.properties en el servidor.
+# No subas el secreto real a GitHub ni lo compartas.
+ai.enabled=true
+ai.url=https://elyra-ai.zlycanrock.workers.dev/think
+ai.secret=REEMPLAZA_ESTO_POR_TU_SECRETO

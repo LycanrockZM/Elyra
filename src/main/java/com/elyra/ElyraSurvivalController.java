@@ -347,7 +347,7 @@ public final class ElyraSurvivalController {
         return false;
     }
 
-    private static boolean hasToolInTag(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag) {
+    public static boolean hasToolInTag(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag) {
         for (int slot = 0; slot < 36; slot++) {
             if (elyra.getInventory().getItem(slot).is(tag)) return true;
         }
@@ -360,6 +360,10 @@ public final class ElyraSurvivalController {
 
     private static void equipBestAxe(ElyraPlayer elyra) {
         equipBestTaggedTool(elyra, ItemTags.AXES);
+    }
+
+    public static void equipBestHoe(ElyraPlayer elyra) {
+        equipBestTaggedTool(elyra, ItemTags.HOES);
     }
 
     private static void equipBestTaggedTool(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag) {

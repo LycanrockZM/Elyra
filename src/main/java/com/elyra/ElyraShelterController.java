@@ -103,6 +103,20 @@ public final class ElyraShelterController {
         return true;
     }
 
+    public static BlockPos getHomeNavigationTarget(ElyraPlayer elyra) {
+        ServerLevel level = (ServerLevel) elyra.level();
+        long time = Math.floorMod(level.getDefaultClockTime(), 24000L);
+        if (time < 12500L && !level.isRaining() && !level.isThundering()) return null;
+
+        BlockPos home = ElyraWorldMemoryStore.homePosition(level.dimension().toString());
+        if (home == null) return null;
+
+        // The north wall has a two-block doorway; guide Elyra to its threshold.
+        BlockPos entrance = home.offset(0, 0, -1);
+        return elyra.distanceToSqr(entrance.getX() + 0.5, entrance.getY(), entrance.getZ() + 0.5) > 16.0
+                ? entrance : null;
+    }
+
     private static boolean shouldSeekShelter(ServerLevel level) {
         long time = Math.floorMod(level.getDefaultClockTime(), 24000L);
         return time >= 12500L || level.isRaining() || level.isThundering();

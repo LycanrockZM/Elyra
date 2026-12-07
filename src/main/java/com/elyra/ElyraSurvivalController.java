@@ -155,7 +155,8 @@ public final class ElyraSurvivalController {
             ItemStack stack = elyra.getInventory().getItem(slot);
             if (stack.isEmpty()) continue;
             if (shown++ > 0) result.append(", ");
-            result.append(stack.getCount()).append("x ").append(stack.getHoverName().getString());
+            result.append(stack.getCount()).append("x ").append(stack.getHoverName().getString())
+                    .append(" [").append(BuiltInRegistries.ITEM.getKey(stack.getItem())).append("]");
         }
         return shown == 0 ? "Inventario vacío." : result.toString();
     }

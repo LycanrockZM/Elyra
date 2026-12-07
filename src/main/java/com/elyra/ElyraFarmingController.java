@@ -128,7 +128,7 @@ public final class ElyraFarmingController {
                 .min(Comparator.comparingDouble(pos -> origin.distSqr(pos)))
                 .orElse(null);
 
-        if (farmland != null) plantAt(level, elyra, farmland, farmland.above());
+        if (farmland != null) plantAt(level, elyra, farmland, farmland.above(), null);
     }
 
     private static void plantAt(ServerLevel level, ElyraPlayer elyra, BlockPos farmland, BlockPos cropPos, Item preferredSeed) {
@@ -173,8 +173,10 @@ public final class ElyraFarmingController {
     private static boolean hasMaxAge(BlockState state) {
         for (Property<?> property : state.getProperties()) {
             if (!property.getName().contains("age")) continue;
-            Comparable<?> value = state.getValues().get(property);
-            if (!(value instanceof Integer age)) continue;
+            Property.Value<?> current = state.getValues()
+                    .filter(value -> value.property().equals(property))
+                    .findFirst().orElse(null);
+            if (current == null || !(current.value() instanceof Integer age)) continue;
             int maximum = property.getPossibleValues().stream()
                     .filter(Integer.class::isInstance)
                     .mapToInt(valueOption -> (Integer) valueOption)

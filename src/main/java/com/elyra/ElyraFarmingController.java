@@ -46,8 +46,7 @@ public final class ElyraFarmingController {
                 .filter(pos -> level.hasChunkAt(pos) && origin.distSqr(pos) <= 20.25)
                 .filter(pos -> {
                     var state = level.getBlockState(pos);
-                    return isSupportedCrop(state)
-                            && state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
+                    return isMatureCrop(state);
                 })
                 .map(BlockPos::immutable)
                 .min(Comparator.comparingDouble(pos -> origin.distSqr(pos)))
@@ -62,6 +61,11 @@ public final class ElyraFarmingController {
         var ripeState = level.getBlockState(ripeCrop);
         if (!(ripeState.getBlock() instanceof CropBlock)) return;
         if (!elyra.mayInteract(level, ripeCrop)) return;
+
+        if (isFarmerDelightTomato(ripeState.getBlock())) {
+            harvestTomato(level, elyra, ripeCrop);
+            return;
+        }
 
         Item preferredSeed = seedForCrop(ripeState.getBlock());
         if (elyra.gameMode.destroyBlock(ripeCrop)) {
@@ -167,6 +171,40 @@ public final class ElyraFarmingController {
         }
     }
 
+    private static boolean isMatureCrop(BlockState state) {
+        if (!isSupportedCrop(state)) return false;
+        if (state.getBlock() instanceof CropBlock crop) return crop.isMaxAge(state);
+        return isFarmerDelightTomato(state.getBlock()) && hasMaxAge(state);
+    }
+
+    private static boolean hasMaxAge(BlockState state) {
+        for (Property<?> property : state.getProperties()) {
+            if (!property.getName().contains("age")) continue;
+            Comparable<?> value = state.getValues().get(property);
+            if (!(value instanceof Integer age)) continue;
+            int maximum = property.getPossibleValues().stream()
+                    .filter(Integer.class::isInstance)
+                    .mapToInt(valueOption -> (Integer) valueOption)
+                    .max().orElse(-1);
+            if (maximum >= 0 && age >= maximum) return true;
+        }
+        return false;
+    }
+
+    private static boolean isFarmerDelightTomato(net.minecraft.world.level.block.Block block) {
+        Identifier key = BuiltInRegistries.BLOCK.getKey(block);
+        return key.getNamespace().equals("farmersdelight") && key.getPath().equals("tomatoes");
+    }
+
+    private static void harvestTomato(ServerLevel level, ElyraPlayer elyra, BlockPos pos) {
+        BlockHitResult hit = new BlockHitResult(
+                new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5),
+                Direction.UP, pos, false);
+        InteractionResult result = elyra.gameMode.useItemOn(
+                elyra, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
+        if (result.consumesAction()) lastTask = "Recolectando tomates de Farmer's Delight.";
+    }
+
     private static boolean isSupportedCrop(net.minecraft.world.level.block.state.BlockState state) {
         if (state.is(Blocks.WHEAT) || state.is(Blocks.CARROTS)
                 || state.is(Blocks.POTATOES) || state.is(Blocks.BEETROOTS)) return true;
@@ -186,7 +224,7 @@ public final class ElyraFarmingController {
         if (!key.getNamespace().equals("farmersdelight")) return Items.AIR;
         String seedPath = switch (key.getPath()) {
             case "cabbages" -> "cabbage_seeds";
-            case "tomatoes" -> "tomato_seeds";
+            case "tomatoes" -> "";
             case "onions" -> "onion";
             default -> "";
         };

@@ -522,7 +522,7 @@ public final class ElyraAIController {
     private static String conversationContext() {
         return recentConversation.isEmpty()
                 ? "Todavía no hay conversación previa."
-                : String.join("\\n", recentConversation);
+                : String.join("\n", recentConversation);
     }
 
     private static boolean isCallingElyra(String message) {

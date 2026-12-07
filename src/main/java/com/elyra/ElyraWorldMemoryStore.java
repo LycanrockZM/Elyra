@@ -65,6 +65,12 @@ public final class ElyraWorldMemoryStore {
         return hasHome;
     }
 
+    public static synchronized BlockPos homePosition(String dimension) {
+        loadIfNeeded();
+        if (!hasHome || !homeDimension.equals(dimension)) return null;
+        return new BlockPos(homeX, homeY, homeZ);
+    }
+
     public static synchronized String homeSummary() {
         loadIfNeeded();
         return hasHome

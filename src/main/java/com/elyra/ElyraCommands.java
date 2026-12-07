@@ -40,6 +40,9 @@ public final class ElyraCommands {
                 .then(Commands.literal("status")
                     .executes(ctx -> status(ctx.getSource()))
                 )
+                .then(Commands.literal("memory")
+                    .executes(ctx -> memory(ctx.getSource()))
+                )
         );
     }
 
@@ -112,6 +115,14 @@ public final class ElyraCommands {
                 + " | Tarea: " + ElyraSurvivalController.currentTask(elyra)
                 + " | Inventario: " + ElyraSurvivalController.describeInventory(elyra);
         source.sendSuccess(() -> Component.literal(status), false);
+        return 1;
+    }
+
+    private static int memory(CommandSourceStack source) {
+        source.sendSuccess(
+                () -> Component.literal("Memoria de Elyra: " + ElyraWorldMemoryStore.summary()),
+                false
+        );
         return 1;
     }
 

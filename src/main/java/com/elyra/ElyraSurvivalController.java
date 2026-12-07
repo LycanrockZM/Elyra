@@ -481,7 +481,7 @@ public final class ElyraSurvivalController {
         return best;
     }
 
-    private static boolean isWalkable(ServerLevel level, BlockPos feet) {
+    public static boolean isWalkable(ServerLevel level, BlockPos feet) {
         BlockPos head = feet.above();
         BlockPos floor = feet.below();
         if (!level.hasChunkAt(feet) || !level.hasChunkAt(head) || !level.hasChunkAt(floor)) return false;

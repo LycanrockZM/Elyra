@@ -82,7 +82,8 @@ public final class ElyraCraftingController {
             ));
         }
 
-        if (count(elyra, Items.WOODEN_AXE) == 0 && count(elyra, Items.WOODEN_PICKAXE) > 0) {
+        if (!ElyraSurvivalController.hasToolInTag(elyra, ItemTags.AXES)
+                && ElyraSurvivalController.hasPickaxeAtLeast(elyra, 1)) {
             craft(level, elyra, 3, 3, List.of(
                     IngredientSlot.planks(0), IngredientSlot.planks(1),
                     IngredientSlot.planks(3), IngredientSlot.stick(4),

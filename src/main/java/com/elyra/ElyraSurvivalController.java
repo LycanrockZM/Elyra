@@ -339,7 +339,7 @@ public final class ElyraSurvivalController {
         return 2;
     }
 
-    private static boolean hasPickaxeAtLeast(ElyraPlayer elyra, int requiredTier) {
+    public static boolean hasPickaxeAtLeast(ElyraPlayer elyra, int requiredTier) {
         for (int slot = 0; slot < 36; slot++) {
             ItemStack stack = elyra.getInventory().getItem(slot);
             if (!stack.isEmpty() && stack.is(ItemTags.PICKAXES) && toolTier(stack) >= requiredTier) return true;

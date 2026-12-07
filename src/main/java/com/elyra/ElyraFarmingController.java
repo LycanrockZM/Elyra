@@ -191,11 +191,11 @@ public final class ElyraFarmingController {
             default -> "";
         };
         return seedPath.isEmpty() ? Items.AIR
-                : BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("farmersdelight", seedPath));
+                : BuiltInRegistries.ITEM.getValue(Identifier.parse("farmersdelight:" + seedPath));
     }
 
     private static void addFarmerDelightSeed(List<CropSeed> seeds, String path) {
-        Item item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("farmersdelight", path));
+        Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse("farmersdelight:" + path));
         if (item != Items.AIR && seeds.stream().noneMatch(seed -> seed.item() == item)) {
             seeds.add(new CropSeed(item));
         }

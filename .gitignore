@@ -43,3 +43,5 @@ repo/
 config/elyra.properties
 config/elyra-memory.json
 config/elyra-world-memory.json
+cloudflare-worker/.dev.vars
+cloudflare-worker/.wrangler/

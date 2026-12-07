@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
@@ -141,7 +142,8 @@ public final class ElyraShelterController {
         BlockPos floor = entrance.below();
         if (!level.hasChunkAt(entrance) || !level.hasChunkAt(floor)
                 || !elyra.mayInteract(level, entrance) || !elyra.mayInteract(level, floor)) return false;
-        if (!level.getBlockState(entrance).isAir()) return true;
+        BlockState entranceState = level.getBlockState(entrance);
+        if (!entranceState.isAir()) return entranceState.is(BlockTags.WOODEN_DOORS);
         if (!level.getBlockState(entrance.above()).isAir()
                 || level.getBlockState(floor).getCollisionShape(level, floor).isEmpty()) return false;
 

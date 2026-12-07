@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -25,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class ElyraSurvivalController {
     private static int actionCooldown;
     private static BlockPos resourceTarget;
+    private static boolean stoneTarget;
     private static int resourceSearchCooldown;
 
     private ElyraSurvivalController() {}
@@ -43,22 +45,31 @@ public final class ElyraSurvivalController {
         ServerLevel level = (ServerLevel) elyra.level();
         if (resourceTarget != null) {
             BlockState state = level.getBlockState(resourceTarget);
-            if (state.isAir() || !state.is(BlockTags.LOGS)) {
+            if (state.isAir() || !isCurrentResource(state)) {
                 resourceTarget = null;
+                stoneTarget = false;
             } else if (elyra.distanceToSqr(Vec3Center.of(resourceTarget)) <= 25.0
                     && elyra.mayInteract(level, resourceTarget)
                     && state.getDestroySpeed(level, resourceTarget) >= 0.0F) {
+                if (stoneTarget) equipItem(elyra, Items.WOODEN_PICKAXE);
                 if (elyra.gameMode.destroyBlock(resourceTarget)) {
                     resourceTarget = null;
+                    stoneTarget = false;
                     resourceSearchCooldown = 20;
                 }
             }
         }
 
         if (resourceTarget == null && resourceSearchCooldown == 0
-                && countTaggedItems(elyra, ItemTags.PLANKS) < 32
                 && elyra.getInventory().getFreeSlot() >= 0) {
-            resourceTarget = findNearbyLog(level, elyra.blockPosition(), 7);
+            if (countTaggedItems(elyra, ItemTags.PLANKS) < 32) {
+                resourceTarget = findNearbyLog(level, elyra.blockPosition(), 7);
+                stoneTarget = false;
+            } else if (countItem(elyra, Items.WOODEN_PICKAXE) > 0
+                    && countItem(elyra, Items.COBBLESTONE) < 16) {
+                resourceTarget = findNearbyStone(level, elyra.blockPosition(), 6);
+                stoneTarget = resourceTarget != null;
+            }
             resourceSearchCooldown = 20;
         }
     }
@@ -81,7 +92,7 @@ public final class ElyraSurvivalController {
             return BlockPos.containing(dropped.get().getX(), dropped.get().getY(), dropped.get().getZ());
         }
 
-        if (resourceTarget == null || level.getBlockState(resourceTarget).isAir()) return null;
+        if (resourceTarget == null || !isCurrentResource(level.getBlockState(resourceTarget))) return null;
 
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
@@ -114,8 +125,14 @@ public final class ElyraSurvivalController {
 
     public static String currentTask(ElyraPlayer elyra) {
         if (elyra.getFoodData().getFoodLevel() <= 14) return "Buscando comida o intentando alimentarse.";
-        if (resourceTarget != null) return "Recolectando madera: " + resourceTarget.toShortString();
-        return "Explorando y recogiendo objetos cercanos.";
+        if (resourceTarget != null) {
+            return (stoneTarget ? "Minando piedra para conseguir adoquín: " : "Recolectando madera: ")
+                    + resourceTarget.toShortString();
+        }
+        if (countItem(elyra, Items.WOODEN_PICKAXE) == 0) {
+            return "Preparando materiales para fabricar herramientas básicas.";
+        }
+        return "Explorando, recogiendo objetos y buscando recursos.";
     }
 
     private static boolean tryEat(ElyraPlayer elyra) {
@@ -181,6 +198,118 @@ public final class ElyraSurvivalController {
                 elyra.getInventory().setChanged();
             }
         }
+
+        craftSticks(elyra);
+        craftCraftingTable(elyra);
+        craftWoodenPickaxe(elyra);
+        craftWoodenAxe(elyra);
+    }
+
+    private static void craftSticks(ElyraPlayer elyra) {
+        if (countItem(elyra, Items.STICK) >= 4 || countTaggedItems(elyra, ItemTags.PLANKS) < 2) return;
+        if (elyra.getInventory().add(new ItemStack(Items.STICK, 4))) {
+            consumeTaggedItems(elyra, ItemTags.PLANKS, 2);
+        }
+    }
+
+    private static void craftCraftingTable(ElyraPlayer elyra) {
+        if (countItem(elyra, Items.CRAFTING_TABLE) > 0
+                || countTaggedItems(elyra, ItemTags.PLANKS) < 4) return;
+        if (elyra.getInventory().add(new ItemStack(Items.CRAFTING_TABLE))) {
+            consumeTaggedItems(elyra, ItemTags.PLANKS, 4);
+        }
+    }
+
+    private static void craftWoodenPickaxe(ElyraPlayer elyra) {
+        if (countItem(elyra, Items.WOODEN_PICKAXE) > 0
+                || countItem(elyra, Items.CRAFTING_TABLE) == 0
+                || countTaggedItems(elyra, ItemTags.PLANKS) < 3
+                || countItem(elyra, Items.STICK) < 2) return;
+        if (elyra.getInventory().add(new ItemStack(Items.WOODEN_PICKAXE))) {
+            consumeTaggedItems(elyra, ItemTags.PLANKS, 3);
+            consumeItem(elyra, Items.STICK, 2);
+        }
+    }
+
+    private static void craftWoodenAxe(ElyraPlayer elyra) {
+        if (countItem(elyra, Items.WOODEN_AXE) > 0
+                || countItem(elyra, Items.WOODEN_PICKAXE) == 0
+                || countTaggedItems(elyra, ItemTags.PLANKS) < 3
+                || countItem(elyra, Items.STICK) < 2) return;
+        if (elyra.getInventory().add(new ItemStack(Items.WOODEN_AXE))) {
+            consumeTaggedItems(elyra, ItemTags.PLANKS, 3);
+            consumeItem(elyra, Items.STICK, 2);
+        }
+    }
+
+    private static void consumeTaggedItems(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag, int amount) {
+        for (int slot = 0; slot < 36 && amount > 0; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (stack.isEmpty() || !stack.is(tag)) continue;
+            int taken = Math.min(amount, stack.getCount());
+            stack.shrink(taken);
+            amount -= taken;
+        }
+        elyra.getInventory().setChanged();
+    }
+
+    private static int countItem(ElyraPlayer elyra, Item item) {
+        int count = 0;
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.is(item)) count += stack.getCount();
+        }
+        return count;
+    }
+
+    private static void consumeItem(ElyraPlayer elyra, Item item, int amount) {
+        for (int slot = 0; slot < 36 && amount > 0; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (stack.isEmpty() || !stack.is(item)) continue;
+            int taken = Math.min(amount, stack.getCount());
+            stack.shrink(taken);
+            amount -= taken;
+        }
+        elyra.getInventory().setChanged();
+    }
+
+    private static void equipItem(ElyraPlayer elyra, Item item) {
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = elyra.getInventory().getItem(slot);
+            if (stack.isEmpty() || !stack.is(item)) continue;
+            if (slot < 9) {
+                elyra.getInventory().setSelectedSlot(slot);
+            } else {
+                ItemStack held = elyra.getInventory().getSelectedItem().copy();
+                elyra.getInventory().setItem(slot, held);
+                elyra.getInventory().setSelectedItem(stack);
+            }
+            return;
+        }
+    }
+
+    private static boolean isCurrentResource(BlockState state) {
+        return state.is(BlockTags.LOGS) || state.is(Blocks.STONE)
+                || state.is(Blocks.COBBLESTONE) || state.is(Blocks.DEEPSLATE);
+    }
+
+    private static BlockPos findNearbyStone(ServerLevel level, BlockPos origin, int radius) {
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (BlockPos pos : BlockPos.betweenClosed(
+                origin.offset(-radius, -3, -radius),
+                origin.offset(radius, 3, radius))) {
+            if (!level.hasChunkAt(pos)) continue;
+            BlockState state = level.getBlockState(pos);
+            if (!(state.is(Blocks.STONE) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.DEEPSLATE))
+                    || state.getDestroySpeed(level, pos) < 0.0F) continue;
+            double distance = origin.distSqr(pos);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = pos.immutable();
+            }
+        }
+        return best;
     }
 
     private static int countTaggedItems(ElyraPlayer elyra, net.minecraft.tags.TagKey<Item> tag) {

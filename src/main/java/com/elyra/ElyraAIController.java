@@ -220,6 +220,7 @@ public final class ElyraAIController {
             autonomyPaused = false;
             roamTarget = null;
             clearPath();
+            ElyraSurvivalController.reset();
             return;
         }
 
@@ -616,14 +617,23 @@ public final class ElyraAIController {
             lookedAtBlock = "No estás mirando directamente a ningún bloque cercano.";
         }
 
+        long timeOfDay = Math.floorMod(level.getDayTime(), 24000L);
+        String timeLabel = timeOfDay < 12000 ? "Día" : "Noche";
+        String weatherLabel = level.isThundering() ? "Tormenta eléctrica"
+                : level.isRaining() ? "Lluvia" : "Tiempo despejado";
+
         String nearbyCreatures = level.getEntitiesOfClass(
                         LivingEntity.class,
                         elyra.getBoundingBox().inflate(12),
                         entity -> entity != elyra && entity.isAlive()
                 ).stream()
                 .limit(10)
-                .map(entity -> "%s (a %.1f bloques)".formatted(
+                .map(entity -> "%s%s (a %.1f bloques)".formatted(
                         entity.getName().getString(),
+                        entity instanceof Monster ? " [hostil]"
+                                : entity instanceof Cow || entity instanceof Pig
+                                || entity instanceof Sheep || entity instanceof Chicken
+                                || entity instanceof Rabbit ? " [animal]" : "",
                         Math.sqrt(elyra.distanceToSqr(entity))
                 ))
                 .collect(Collectors.joining(", "));
@@ -641,6 +651,8 @@ public final class ElyraAIController {
 
                 Estado actual:
                 - Dimensión: %s
+                - Momento del día: %s (tick del día: %d)
+                - Tiempo: %s
                 - Posición: X=%d, Y=%d, Z=%d
                 - Salud: %.1f de 20
                 - Hambre: %d de 20
@@ -659,6 +671,9 @@ public final class ElyraAIController {
                 No anuncies acciones que el controlador no haya ejecutado.
                 """.formatted(
                 level.dimension().toString(),
+                timeLabel,
+                timeOfDay,
+                weatherLabel,
                 elyra.blockPosition().getX(),
                 elyra.blockPosition().getY(),
                 elyra.blockPosition().getZ(),

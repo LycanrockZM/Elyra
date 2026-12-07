@@ -25,6 +25,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.Rabbit;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.ClipContext;
@@ -270,6 +275,9 @@ public final class ElyraAIController {
             if (enemy != null) {
                 movementTarget = enemy;
                 stoppingDistance = 2.2;
+            } else if (ElyraSurvivalController.shouldHuntForFood(elyra)) {
+                movementTarget = findNearestFoodAnimal(elyra, 10.0);
+                if (movementTarget != null) stoppingDistance = 2.2;
             }
         }
 
@@ -467,15 +475,32 @@ public final class ElyraAIController {
         }
 
         combatCooldown = 10;
-        Monster target = findNearestMonster(elyra, 4.0);
-        if (target == null) {
-            return;
+        LivingEntity target = findNearestMonster(elyra, 4.0);
+        if (target == null && ElyraSurvivalController.shouldHuntForFood(elyra)) {
+            target = findNearestFoodAnimal(elyra, 4.0);
         }
+        if (target == null) return;
 
         faceEntity(elyra, target);
         if (elyra.getAttackStrengthScale(0.5F) >= 1.0F) {
             elyra.attack(target);
         }
+    }
+
+    private static LivingEntity findNearestFoodAnimal(ElyraPlayer elyra, double radius) {
+        ServerLevel level = (ServerLevel) elyra.level();
+        double radiusSqr = radius * radius;
+        return level.getEntitiesOfClass(
+                        LivingEntity.class,
+                        elyra.getBoundingBox().inflate(radius),
+                        entity -> entity.isAlive()
+                                && (entity instanceof Cow || entity instanceof Pig
+                                || entity instanceof Sheep || entity instanceof Chicken
+                                || entity instanceof Rabbit)
+                ).stream()
+                .filter(animal -> elyra.distanceToSqr(animal) <= radiusSqr)
+                .min(Comparator.comparingDouble(animal -> elyra.distanceToSqr(animal)))
+                .orElse(null);
     }
 
     private static Monster findNearestMonster(ElyraPlayer elyra, double radius) {

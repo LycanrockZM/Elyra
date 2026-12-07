@@ -34,6 +34,9 @@ public final class ElyraCommands {
                 .then(Commands.literal("remove")
                     .executes(ctx -> remove(ctx.getSource()))
                 )
+                .then(Commands.literal("testai")
+                    .executes(ctx -> testAI(ctx.getSource()))
+                )
         );
     }
 
@@ -89,6 +92,38 @@ public final class ElyraCommands {
             () -> Component.literal("Elyra ha aparecido."),
             true
         );
+
+        return 1;
+    }
+
+
+    private static int testAI(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+
+        source.sendSuccess(
+            () -> Component.literal("Conectando con Elyra AI..."),
+            false
+        );
+
+        ElyraAIClient.think(
+                "Eres Elyra. Responde en español con una frase breve para confirmar que la conexión funciona."
+        ).whenComplete((response, error) -> server.execute(() -> {
+            if (error != null) {
+                Throwable cause = error.getCause() != null
+                        ? error.getCause()
+                        : error;
+
+                source.sendFailure(
+                    Component.literal("Error de Elyra AI: " + cause.getMessage())
+                );
+                return;
+            }
+
+            source.sendSuccess(
+                () -> Component.literal("Respuesta de Elyra AI: " + response),
+                false
+            );
+        }));
 
         return 1;
     }

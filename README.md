@@ -15,10 +15,10 @@ Elyra es un acompañante autónomo para servidores Minecraft Java **26.3 con Neo
 1. Instala NeoForge 26.3 en el servidor.
 2. Descarga el JAR de Elyra desde el artefacto de la compilación validada de GitHub Actions.
 3. Sube el JAR a la carpeta `mods` del servidor.
-4. Inicia el servidor una vez para que se creen las carpetas de configuración.
-5. Crea `config/elyra.properties` usando `config/elyra.properties.example` como plantilla.
-6. Configura la URL del Worker y el mismo secreto compartido que está configurado como secreto `ELYRA_SHARED_SECRET` en Cloudflare.
-7. Reinicia el servidor.
+4. Inicia el servidor una vez y ejecuta `/elyra testai`.
+5. Si falta `config/elyra.properties`, Elyra lo crea automáticamente con la URL del Worker y un secreto de ejemplo.
+6. Edita `config/elyra.properties` e introduce en `ai.secret` el mismo secreto configurado como `ELYRA_SHARED_SECRET` en Cloudflare.
+7. Reinicia el servidor y vuelve a ejecutar `/elyra testai`.
 
 No publiques ni compartas el secreto. No lo introduzcas en mensajes, capturas, commits o archivos públicos.
 

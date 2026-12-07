@@ -78,8 +78,14 @@ public final class ElyraShelterController {
         elyra.getInventory().setChanged();
 
         if (BUILD_QUEUE.isEmpty()) {
+            BlockPos completedAt = buildOrigin;
             completed = true;
             buildOrigin = null;
+            ElyraWorldMemoryStore.recordMilestone(
+                    "Refugio construido en " + level.dimension()
+                            + " en X=" + completedAt.getX()
+                            + ", Y=" + completedAt.getY()
+                            + ", Z=" + completedAt.getZ());
             elyra.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "Elyra: Refugio terminado. Ya tenemos un sitio donde resguardarnos."));
         }
